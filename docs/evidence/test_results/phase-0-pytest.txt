@@ -1,0 +1,11 @@
+Phase 0 is planning-only; no application or test suite exists yet, so pytest was not run.
+
+Verification performed on 2026-12-18:
+- Python 3.12.3 and pip 24.0 available.
+- Git remote configured: https://github.com/uday-sv/fintrust-fraud-investigation.git
+- gh CLI not installed; compare URLs will be used unless gh becomes available.
+- PyPI package metadata reachable and proposed versions recorded in docs/PLAN.md.
+- Hugging Face model metadata reachable for sentence-transformers/all-MiniLM-L6-v2.
+- PyTorch CPU index reachable; latest listed CPU version 2.9.1+cpu.
+- .gitignore verified for .env, .venv/, reference/, Python artifacts, *.db, and data/chroma/.
+- docs/PLAN.md contains the required Phase 0 sections.

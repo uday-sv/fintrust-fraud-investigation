@@ -1,0 +1,23 @@
+# Secrets and local environment
+.env
+.venv/
+
+# Provided reference material (source of truth, not submission code)
+reference/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local databases and vector-store data
+*.db
+*.sqlite
+*.sqlite3
+data/chroma/
+
+# Streamlit/local OS noise
+.streamlit/
+.DS_Store
