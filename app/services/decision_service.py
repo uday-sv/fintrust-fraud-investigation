@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from datetime import datetime, timezone
 import sqlite3
 
@@ -22,6 +23,7 @@ class DecisionService:
         case_id: str,
         request: AnalystDecisionRequest,
         analyst: Principal,
+        after_commit: Callable[[AnalystDecisionRecord], None] | None = None,
     ) -> AnalystDecisionRecord:
         current = self.cases.get_case(case_id)
         target = (
@@ -86,7 +88,7 @@ class DecisionService:
             raise InvalidStateTransitionError(
                 f"decision already recorded or invalid transition for case: {case_id}"
             ) from exc
-        return AnalystDecisionRecord(
+        record = AnalystDecisionRecord(
             case_id=case_id,
             analyst_identity=analyst.identity,
             decision=request.decision,
@@ -95,3 +97,6 @@ class DecisionService:
             timestamp=timestamp,
             audit_event_ids=event_ids,
         )
+        if after_commit is not None:
+            after_commit(record)
+        return record

@@ -1,11 +1,9 @@
-import hashlib
 import json
-import math
-import re
 from pathlib import Path
 
 from app.domain.enums import Priority, RecommendedRoute, RuntimeName
 from app.llm.fake import FakeLLM
+from app.rag.embeddings import DeterministicEmbeddingProvider
 from app.rag.policy_store import PolicySearchService
 from app.schemas.api import CaseCreateRequest
 from app.schemas.evidence import RiskIndicatorHistoryOutput, TransactionDeviceEvidenceOutput
@@ -16,41 +14,15 @@ from app.services.evidence_service import EvidenceService
 from app.services.intake_service import IntakeService
 from app.services.investigation_pipeline import InvestigationPipeline
 from app.services.report_service import ReportService
+from app.core.config import Settings
+from app.persistence.database import Database
+from app.runtime.factory import InvestigationRuntimeFactory
 from app.tools.evidence_tools import EvidenceTools
 from app.tools.fixtures import FixtureStore
 from app.tools.registry import ToolRegistry
 
 
-class KeywordEmbedder:
-    def embed_texts(self, texts: list[str]) -> list[list[float]]:
-        return [_embed(text) for text in texts]
-
-
-def _embed(text: str) -> list[float]:
-    keywords = (
-        "unauthorized",
-        "card",
-        "duplicate",
-        "transfer",
-        "beneficiary",
-        "device",
-        "authentication",
-        "location",
-        "verification",
-        "evidence",
-        "policy",
-        "hold",
-    )
-    vector = [0.0] * (len(keywords) + 64)
-    tokens = set(re.findall(r"[a-z]+", text.lower()))
-    for index, keyword in enumerate(keywords):
-        if keyword in tokens:
-            vector[index] = 1.0
-    for token in tokens:
-        digest = hashlib.sha256(token.encode("utf-8")).digest()
-        vector[len(keywords) + digest[0] % 64] += 0.2
-    norm = math.sqrt(sum(value * value for value in vector))
-    return [value / norm for value in vector]
+KeywordEmbedder = DeterministicEmbeddingProvider
 
 
 def load_fixture_case(case_id: str) -> CaseCreateRequest:
@@ -78,6 +50,19 @@ def build_pipeline(tmp_path: Path) -> InvestigationPipeline:
         registry=registry,
         fixture_dir=fixture_dir,
     )
+
+
+def build_langgraph_runtime(tmp_path: Path):
+    settings = Settings(
+        _env_file=None,
+        llm_mode="fake",
+        app_db_path=tmp_path / "app.db",
+        langgraph_checkpoint_db_path=tmp_path / "langgraph.db",
+        chroma_path=tmp_path / "chroma",
+    )
+    database = Database(settings.app_db_path)
+    database.initialize()
+    return InvestigationRuntimeFactory(settings, database).create(RuntimeName.LANGGRAPH)
 
 
 def make_investigation_result(

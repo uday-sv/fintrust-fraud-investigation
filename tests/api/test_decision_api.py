@@ -2,9 +2,11 @@ import sqlite3
 
 import pytest
 
-from app.domain.enums import CaseStatus
+from app.core.config import Settings
+from app.domain.enums import CaseStatus, RuntimeName
 from app.persistence.database import Database
 from app.persistence.repositories import CaseRepository
+from app.runtime.factory import InvestigationRuntimeFactory
 
 ANALYST = {"X-API-Key": "demo-analyst-key"}
 CUSTOMER = {"X-API-Key": "demo-customer-key"}
@@ -97,3 +99,35 @@ def test_decision_records_analyst_from_key_and_is_immutable(
     actions = [event["action"] for event in audit.json()]
     assert "ANALYST_DECISION_RECORDED" in actions
     assert "CASE_STATUS_CHANGED" in actions
+
+
+def test_langgraph_checkpoint_resumes_only_after_analyst_decision(
+    api_client, case_payload, api_db_path, tmp_path
+):
+    create_case(api_client, case_payload)
+    investigate = api_client.post(
+        f"/cases/{CASE_ID}/investigate?runtime=langgraph", headers=ANALYST
+    )
+    assert investigate.status_code == 200
+    assert investigate.json()["status"] == "PENDING_ANALYST_REVIEW"
+
+    response = api_client.post(
+        f"/cases/{CASE_ID}/decision", json=valid_decision_body(), headers=ANALYST
+    )
+    assert response.status_code == 200
+
+    settings = Settings(
+        _env_file=None,
+        llm_mode="fake",
+        app_db_path=api_db_path,
+        langgraph_checkpoint_db_path=tmp_path / "langgraph.db",
+        chroma_path=tmp_path / "chroma",
+    )
+    runtime = InvestigationRuntimeFactory(settings, Database(api_db_path)).create(
+        RuntimeName.LANGGRAPH
+    )
+    state = runtime.graph.get_state(
+        {"configurable": {"thread_id": f"investigation:{CASE_ID}"}}
+    )
+    assert state.values["human_review"]["analyst_identity"] == "demo-analyst"
+    assert state.values["human_review"]["decision"] == "APPROVE"

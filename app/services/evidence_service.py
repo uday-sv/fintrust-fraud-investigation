@@ -17,6 +17,13 @@ HIGH_VALUE_THRESHOLD = Decimal("20000.00")
 
 
 @dataclass(frozen=True)
+class TransactionDeviceBundle:
+    transaction_response: ToolResponse[TransactionDetails]
+    device_response: ToolResponse[DeviceAuthEvidenceData]
+    output: TransactionDeviceEvidenceOutput
+
+
+@dataclass(frozen=True)
 class EvidenceBundle:
     transaction_response: ToolResponse[TransactionDetails]
     device_response: ToolResponse[DeviceAuthEvidenceData]
@@ -37,19 +44,16 @@ class EvidenceService:
     def __init__(self, registry: ToolRegistry):
         self.registry = registry
 
-    def collect(
+    def collect_transaction_device(
         self, case: CaseCreateRequest | CaseRecord
-    ) -> EvidenceBundle:
+    ) -> TransactionDeviceBundle:
         transaction = self.registry.call(
             "get_transaction", transaction_id=case.transaction_id
         )
         device = self.registry.call(
             "get_device_auth_evidence", transaction_id=case.transaction_id
         )
-        history = self.registry.call(
-            "get_customer_history", customer_id=case.customer_id
-        )
-        transaction_device = TransactionDeviceEvidenceOutput(
+        output = TransactionDeviceEvidenceOutput(
             transaction_details=transaction.data,
             device_recognition=device.data.device_recognition if device.data else None,
             authentication_evidence_status=(
@@ -59,12 +63,37 @@ class EvidenceService:
             ),
             source_ids=[transaction.source_id, device.source_id],
         )
-        risk = self._build_risk_history(case, transaction, device, history)
-        return EvidenceBundle(
+        return TransactionDeviceBundle(
             transaction_response=transaction,
             device_response=device,
+            output=output,
+        )
+
+    def collect_risk_history(
+        self,
+        case: CaseCreateRequest | CaseRecord,
+        transaction: ToolResponse[TransactionDetails],
+        device: ToolResponse[DeviceAuthEvidenceData],
+    ) -> tuple[ToolResponse[CustomerHistoryData], RiskIndicatorHistoryOutput]:
+        history = self.registry.call(
+            "get_customer_history", customer_id=case.customer_id
+        )
+        return history, self._build_risk_history(case, transaction, device, history)
+
+    def collect(
+        self, case: CaseCreateRequest | CaseRecord
+    ) -> EvidenceBundle:
+        transaction_device = self.collect_transaction_device(case)
+        history, risk = self.collect_risk_history(
+            case,
+            transaction_device.transaction_response,
+            transaction_device.device_response,
+        )
+        return EvidenceBundle(
+            transaction_response=transaction_device.transaction_response,
+            device_response=transaction_device.device_response,
             history_response=history,
-            transaction_device=transaction_device,
+            transaction_device=transaction_device.output,
             risk_indicator_history=risk,
         )
 

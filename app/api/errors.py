@@ -7,6 +7,7 @@ from app.domain.errors import (
     CaseNotFoundError,
     DuplicateCaseError,
     InvalidStateTransitionError,
+    InvestigationFailedError,
     RuntimeNotImplementedError,
 )
 
@@ -44,6 +45,16 @@ def register_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=status.HTTP_501_NOT_IMPLEMENTED,
             content={"detail": "investigation runtime is not implemented yet"},
+        )
+
+    @app.exception_handler(InvestigationFailedError)
+    async def investigation_failed_handler(
+        request: Request, exc: InvestigationFailedError
+    ):
+        logger.exception("investigation failed")
+        return JSONResponse(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content={"detail": "investigation failed"},
         )
 
     @app.exception_handler(Exception)

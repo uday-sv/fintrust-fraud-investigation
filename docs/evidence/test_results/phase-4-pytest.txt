@@ -1,0 +1,74 @@
+........................................................................ [ 92%]
+......                                                                   [100%]
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.3-final-0 ________________
+
+Name                                     Stmts   Miss  Cover   Missing
+----------------------------------------------------------------------
+app/__init__.py                              1      0   100%
+app/api/__init__.py                          2      0   100%
+app/api/deps.py                             39      3    92%   32-33, 37
+app/api/errors.py                           26      4    85%   54-55, 62-63
+app/api/routes/__init__.py                   2      0   100%
+app/api/routes/audit.py                     15      0   100%
+app/api/routes/cases.py                     36      0   100%
+app/api/routes/health.py                     9      0   100%
+app/api/routes/review.py                    10      0   100%
+app/core/__init__.py                         2      0   100%
+app/core/config.py                          52      3    94%   55, 58, 60
+app/domain/__init__.py                       2      0   100%
+app/domain/enums.py                         40      0   100%
+app/domain/errors.py                        18      0   100%
+app/domain/routing.py                       40      4    90%   34, 98-107
+app/domain/state_machine.py                  6      0   100%
+app/llm/__init__.py                          6      0   100%
+app/llm/base.py                              4      0   100%
+app/llm/budget.py                           27      0   100%
+app/llm/errors.py                            8      0   100%
+app/llm/factory.py                          11      2    82%   12-13
+app/llm/fake.py                             43      4    91%   21, 64, 70, 72
+app/llm/gemini.py                           87     27    69%   33-35, 63, 81, 84, 91-97, 100-114, 125, 133-135
+app/llm/injection.py                         4      0   100%
+app/llm/prompts.py                          11      0   100%
+app/main.py                                 23      0   100%
+app/persistence/__init__.py                  4      0   100%
+app/persistence/audit.py                    54      2    96%   123, 130
+app/persistence/database.py                 29      0   100%
+app/persistence/repositories.py             76      6    92%   76-78, 90-91, 154
+app/rag/__init__.py                          3      0   100%
+app/rag/chunking.py                         36      2    94%   28, 56
+app/rag/embeddings.py                       28      4    86%   16-18, 21-22
+app/rag/policy_store.py                     58      3    95%   41-42, 79
+app/runtime/__init__.py                      2      0   100%
+app/runtime/base.py                          4      0   100%
+app/runtime/factory.py                      37      1    97%   64
+app/runtime/langgraph_runtime.py           125      1    99%   73
+app/schemas/__init__.py                      8      0   100%
+app/schemas/api.py                          58      0   100%
+app/schemas/audit.py                        19      0   100%
+app/schemas/common.py                       15      4    73%   17, 21-23
+app/schemas/decision.py                     17      0   100%
+app/schemas/evidence.py                     61      0   100%
+app/schemas/intake.py                       12      0   100%
+app/schemas/policy.py                       16      0   100%
+app/schemas/result.py                       43      0   100%
+app/services/__init__.py                     1      0   100%
+app/services/audit_service.py               10      0   100%
+app/services/case_service.py                31      3    90%   42-44
+app/services/decision_service.py            37      3    92%   60, 87-88
+app/services/evidence_service.py            93      4    96%   114, 153-154, 158
+app/services/intake_service.py              26      2    92%   25-26
+app/services/investigation_pipeline.py      26      0   100%
+app/services/investigation_service.py       35      1    97%   34
+app/services/policy_query.py                11      0   100%
+app/services/report_service.py              29      2    93%   84-85
+app/services/runtime_resume_service.py      20      1    95%   25
+app/tools/__init__.py                        3      0   100%
+app/tools/base.py                            3      3     0%   1-6
+app/tools/evidence_tools.py                 57      8    86%   39, 57, 60, 86, 89, 107, 110-111
+app/tools/fixtures.py                       12      0   100%
+app/tools/registry.py                       23      1    96%   27
+app/tools/simulation.py                      9      2    78%   6, 9
+----------------------------------------------------------------------
+TOTAL                                     1655    100    94%
+78 passed in 14.95s

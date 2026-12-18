@@ -9,7 +9,7 @@ FORBIDDEN_IMPORT_PARTS = {
 
 
 def test_tools_and_rag_do_not_import_decision_or_persistence_write_paths():
-    for package in (Path("app/tools"), Path("app/rag")):
+    for package in (Path("app/tools"), Path("app/rag"), Path("app/runtime")):
         for path in package.rglob("*.py"):
             tree = ast.parse(path.read_text(encoding="utf-8"))
             for node in ast.walk(tree):

@@ -28,3 +28,7 @@ class ToolNotAllowedError(DomainError):
 
 class PolicyRetrievalError(DomainError):
     pass
+
+
+class InvestigationFailedError(DomainError):
+    pass

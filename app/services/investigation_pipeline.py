@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 
 from app.domain.enums import RuntimeName
@@ -8,6 +7,7 @@ from app.schemas.policy import PolicyRetrievalOutput
 from app.schemas.result import InvestigationResult
 from app.services.evidence_service import EvidenceService
 from app.services.intake_service import IntakeService
+from app.services.policy_query import policy_query_for_case
 from app.services.report_service import ReportService
 from app.tools.registry import ToolRegistry
 
@@ -36,7 +36,7 @@ class InvestigationPipeline:
         bundle = self.evidence.collect(case)
         policy_response = self.registry.call(
             "search_policy",
-            query=self._policy_query(case),
+            query=policy_query_for_case(case, self.fixture_dir),
             top_k=3,
         )
         policy = policy_response.data or PolicyRetrievalOutput(
@@ -63,16 +63,4 @@ class InvestigationPipeline:
             risk_indicator_history=bundle.risk_indicator_history,
             policy_retrieval=policy,
             report_recommendation=recommendation,
-        )
-
-    def _policy_query(self, case: CaseCreateRequest | CaseRecord) -> str:
-        fixture_path = self.fixture_dir / "cases.json"
-        if fixture_path.exists():
-            fixtures = json.loads(fixture_path.read_text(encoding="utf-8"))
-            query = fixtures.get(case.case_id, {}).get("policy_query")
-            if query:
-                return query
-        return (
-            f"{case.allegation_type.value} {case.channel} dispute: "
-            f"{case.complaint_text}"
         )

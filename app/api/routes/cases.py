@@ -1,6 +1,12 @@
 from fastapi import APIRouter, Depends, Query, status
 
-from app.api.deps import Principal, ensure_customer_access, get_database, require_roles
+from app.api.deps import (
+    Principal,
+    SettingsDep,
+    ensure_customer_access,
+    get_database,
+    require_roles,
+)
 from app.domain.enums import Role, RuntimeName
 from app.persistence.database import Database
 from app.persistence.repositories import InvestigationResultRepository
@@ -13,7 +19,9 @@ from app.schemas.decision import AnalystDecisionRecord, AnalystDecisionRequest
 from app.schemas.result import InvestigationResult
 from app.services.case_service import CaseService
 from app.services.decision_service import DecisionService
+from app.runtime.factory import InvestigationRuntimeFactory
 from app.services.investigation_service import InvestigationService
+from app.services.runtime_resume_service import RuntimeResumeService
 
 router = APIRouter(tags=["cases"])
 
@@ -51,11 +59,14 @@ def get_case(
 @router.post("/cases/{case_id}/investigate", response_model=InvestigationResult)
 def investigate_case(
     case_id: str,
+    settings: SettingsDep,
     runtime: RuntimeName = Query(RuntimeName.LANGGRAPH),
     principal: Principal = Depends(require_roles(Role.ANALYST)),
     database: Database = Depends(get_database),
 ) -> InvestigationResult:
-    return InvestigationService(database).run_investigation(case_id, runtime)
+    return InvestigationService(database, settings=settings).run_investigation(
+        case_id, runtime
+    )
 
 
 @router.get("/cases/{case_id}/report", response_model=InvestigationResult)
@@ -71,7 +82,17 @@ def get_case_report(
 def record_case_decision(
     case_id: str,
     request: AnalystDecisionRequest,
+    settings: SettingsDep,
     principal: Principal = Depends(require_roles(Role.ANALYST)),
     database: Database = Depends(get_database),
 ) -> AnalystDecisionRecord:
-    return DecisionService(database).record_decision(case_id, request, principal)
+    resume = RuntimeResumeService(
+        database,
+        InvestigationRuntimeFactory(settings, database),
+    )
+    return DecisionService(database).record_decision(
+        case_id,
+        request,
+        principal,
+        after_commit=resume.resume_after_decision,
+    )

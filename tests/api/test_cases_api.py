@@ -90,4 +90,22 @@ def test_investigate_endpoint_requires_analyst_and_valid_runtime(api_client, cas
     analyst_response = api_client.post(
         "/cases/BFS-FRD-1001/investigate?runtime=langgraph", headers=ANALYST
     )
-    assert analyst_response.status_code == 501
+    assert analyst_response.status_code == 200
+    body = analyst_response.json()
+    assert body["status"] == "PENDING_ANALYST_REVIEW"
+    assert body["final_decision_by"] == "HUMAN_ANALYST_REQUIRED"
+    assert body["report_recommendation"]["recommended_route"] == (
+        "ESCALATE_TO_FRAUD_INVESTIGATION"
+    )
+
+
+def test_adk_runtime_remains_explicitly_unimplemented_until_phase_5(
+    api_client, case_payload
+):
+    assert create_case(api_client, case_payload).status_code == 201
+    response = api_client.post(
+        "/cases/BFS-FRD-1001/investigate?runtime=adk", headers=ANALYST
+    )
+    assert response.status_code == 501
+    case = api_client.get("/cases/BFS-FRD-1001", headers=ANALYST).json()
+    assert case["status"] == "CASE_CREATED"

@@ -55,8 +55,10 @@ def api_db_path(tmp_path) -> Path:
 
 
 @pytest.fixture
-def api_client(api_db_path, monkeypatch):
+def api_client(api_db_path, monkeypatch, tmp_path):
     monkeypatch.setenv("APP_DB_PATH", str(api_db_path))
+    monkeypatch.setenv("LANGGRAPH_CHECKPOINT_DB_PATH", str(tmp_path / "langgraph.db"))
+    monkeypatch.setenv("CHROMA_PATH", str(tmp_path / "chroma"))
     monkeypatch.setenv(
         "API_KEYS_JSON",
         json.dumps(
