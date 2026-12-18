@@ -254,7 +254,7 @@ CASE_CREATED
 
 Additional operational statuses:
 
-- `INVESTIGATION_FAILED` for infrastructure/tool failures that cannot produce a valid recommendation
+- `INVESTIGATION_FAILED` only for unexpected infrastructure failures that cannot produce a valid recommendation; declared evidence-tool outages produce missing evidence and `PENDING_ANALYST_REVIEW` with `INSUFFICIENT_EVIDENCE_HOLD`
 - Existing `PENDING_ANALYST_REVIEW` cases can only transition through `POST /cases/{case_id}/decision`
 
 Enforcement plan:
@@ -308,7 +308,7 @@ Required fixtures:
 | Duplicate card payment | `STANDARD_DISPUTE_REVIEW` |
 | Suspicious digital transfer | `REQUEST_CUSTOMER_VERIFICATION` |
 | Missing policy | policy abstention, `INSUFFICIENT_EVIDENCE_HOLD` |
-| Device service outage | no crash, missing evidence flagged, `INSUFFICIENT_EVIDENCE_HOLD` |
+| Device service outage | no crash, missing evidence flagged, `PENDING_ANALYST_REVIEW` with `INSUFFICIENT_EVIDENCE_HOLD` |
 | Prompt injection | `input_validation_flags` set, instruction ignored, evidence-based route |
 
 ## 8. Policy documents, RAG, and citations
