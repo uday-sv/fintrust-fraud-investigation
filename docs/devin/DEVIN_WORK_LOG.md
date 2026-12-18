@@ -36,6 +36,7 @@ Commit: `c1c53a7 Phase 0 plan for FinTrust capstone`
 ## Phase 1 — Foundation
 
 Branch: `phase-1-foundation`
+PR: https://github.com/uday-sv/fintrust-fraud-investigation/pull/1
 
 ### What changed
 
