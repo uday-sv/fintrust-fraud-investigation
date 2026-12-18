@@ -66,6 +66,7 @@ def test_openapi_documents_api_surface(api_client):
         "/cases/{case_id}",
         "/cases/{case_id}/investigate",
         "/cases/{case_id}/report",
+        "/cases/{case_id}/evidence",
         "/review-queue",
         "/cases/{case_id}/decision",
         "/cases/{case_id}/audit",
@@ -97,6 +98,33 @@ def test_investigate_endpoint_requires_analyst_and_valid_runtime(api_client, cas
     assert body["report_recommendation"]["recommended_route"] == (
         "ESCALATE_TO_FRAUD_INVESTIGATION"
     )
+
+
+def test_case_evidence_endpoint_returns_persisted_normalized_bundle(
+    api_client, case_payload
+):
+    assert create_case(api_client, case_payload).status_code == 201
+    missing = api_client.get("/cases/BFS-FRD-1001/evidence", headers=ANALYST)
+    assert missing.status_code == 404
+    forbidden = api_client.get("/cases/BFS-FRD-1001/evidence", headers=CUSTOMER)
+    assert forbidden.status_code == 403
+
+    investigated = api_client.post(
+        "/cases/BFS-FRD-1001/investigate?runtime=langgraph", headers=ANALYST
+    )
+    assert investigated.status_code == 200
+    response = api_client.get("/cases/BFS-FRD-1001/evidence", headers=AUDITOR)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["case_id"] == "BFS-FRD-1001"
+    assert body["runtime"] == "langgraph"
+    assert body["transaction_device_evidence"]["transaction_details"]["transaction_id"] == (
+        "TXN-98765"
+    )
+    assert "authentication_evidence" in body["risk_indicator_history"]["missing_evidence"]
+    assert body["policy_retrieval"]["citations"]
+    assert "EV-TXN-98765" in body["evidence_ids"]
+    assert len(body["audit_event_ids"]) == 2
 
 
 def test_adk_runtime_uses_same_pending_review_interface(api_client, case_payload):

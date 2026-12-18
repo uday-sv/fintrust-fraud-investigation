@@ -144,10 +144,15 @@ def _analyst_view(client: FinTrustApiClient) -> None:
         if run:
             _show_result(client.investigate(case_id, runtime), "Investigation")
 
-    st.subheader("Case report")
-    report_case = st.text_input("Report case ID", key="report_case")
-    if st.button("Load report"):
-        _show_result(client.report(report_case), "Case report")
+    st.subheader("Case report and evidence")
+    report_case = st.text_input("Report/evidence case ID", key="report_case")
+    report_col, evidence_col = st.columns(2)
+    with report_col:
+        if st.button("Load report"):
+            _show_result(client.report(report_case), "Case report")
+    with evidence_col:
+        if st.button("Load evidence"):
+            _show_result(client.case_evidence(report_case), "Case evidence")
 
     st.subheader("Record analyst decision")
     with st.form("decision_form"):

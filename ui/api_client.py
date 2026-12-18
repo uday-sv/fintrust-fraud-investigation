@@ -79,6 +79,9 @@ class FinTrustApiClient:
     def report(self, case_id: str) -> ApiResult:
         return self.request("GET", f"/cases/{case_id}/report")
 
+    def case_evidence(self, case_id: str) -> ApiResult:
+        return self.request("GET", f"/cases/{case_id}/evidence")
+
     def review_queue(self) -> ApiResult:
         return self.request("GET", "/review-queue")
 

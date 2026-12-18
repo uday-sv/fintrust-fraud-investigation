@@ -38,6 +38,18 @@ class ReportRecommendationOutput(BaseModel):
     human_review_flag: bool = True
 
 
+class CaseEvidenceResponse(BaseModel):
+    case_id: CaseId
+    runtime: RuntimeName
+    transaction_device_evidence: TransactionDeviceEvidenceOutput
+    risk_indicator_history: RiskIndicatorHistoryOutput
+    policy_retrieval: PolicyRetrievalOutput
+    evidence_ids: list[str] = Field(default_factory=list)
+    policy_citation_ids: list[str] = Field(default_factory=list)
+    audit_event_ids: list[str] = Field(default_factory=list)
+    trace_ids: list[str] = Field(default_factory=list)
+
+
 class HumanReviewComplianceOutput(BaseModel):
     analyst_identity: NonEmptyStr
     approval_rejection_rationale: str = Field(min_length=20, max_length=2000)

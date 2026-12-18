@@ -52,6 +52,21 @@ def test_client_sends_runtime_query_parameter():
     }
 
 
+def test_client_requests_case_evidence_endpoint():
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/cases/BFS-FRD-1001/evidence"
+        return httpx.Response(200, json={"case_id": "BFS-FRD-1001"})
+
+    client = FinTrustApiClient(
+        "http://api.test", "demo-key", transport=httpx.MockTransport(handler)
+    )
+    result = client.case_evidence("BFS-FRD-1001")
+    client.close()
+
+    assert result.ok is True
+    assert result.body["case_id"] == "BFS-FRD-1001"
+
+
 def test_client_decision_payload_does_not_include_identity():
     seen = {}
 

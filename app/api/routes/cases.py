@@ -16,7 +16,7 @@ from app.schemas.api import (
     CaseSummaryResponse,
 )
 from app.schemas.decision import AnalystDecisionRecord, AnalystDecisionRequest
-from app.schemas.result import InvestigationResult
+from app.schemas.result import CaseEvidenceResponse, InvestigationResult
 from app.services.case_service import CaseService
 from app.services.decision_service import DecisionService
 from app.runtime.factory import InvestigationRuntimeFactory
@@ -76,6 +76,27 @@ def get_case_report(
     database: Database = Depends(get_database),
 ) -> InvestigationResult:
     return InvestigationResultRepository(database).get_latest_result(case_id)
+
+
+@router.get("/cases/{case_id}/evidence", response_model=CaseEvidenceResponse)
+def get_case_evidence(
+    case_id: str,
+    principal: Principal = Depends(require_roles(Role.ANALYST, Role.AUDITOR)),
+    database: Database = Depends(get_database),
+) -> CaseEvidenceResponse:
+    result = InvestigationResultRepository(database).get_latest_result(case_id)
+    report = result.report_recommendation.normalized_case_report
+    return CaseEvidenceResponse(
+        case_id=result.case_id,
+        runtime=result.runtime,
+        transaction_device_evidence=result.transaction_device_evidence,
+        risk_indicator_history=result.risk_indicator_history,
+        policy_retrieval=result.policy_retrieval,
+        evidence_ids=report.evidence_ids,
+        policy_citation_ids=report.policy_citation_ids,
+        audit_event_ids=result.audit_event_ids,
+        trace_ids=result.trace_ids,
+    )
 
 
 @router.post("/cases/{case_id}/decision", response_model=AnalystDecisionRecord)
