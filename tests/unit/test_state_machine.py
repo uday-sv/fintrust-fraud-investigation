@@ -10,6 +10,7 @@ def test_allowed_case_transitions():
     assert_transition(CaseStatus.INVESTIGATING, CaseStatus.PENDING_ANALYST_REVIEW)
     assert_transition(CaseStatus.PENDING_ANALYST_REVIEW, CaseStatus.ANALYST_APPROVED)
     assert_transition(CaseStatus.PENDING_ANALYST_REVIEW, CaseStatus.ANALYST_REJECTED)
+    assert_transition(CaseStatus.INVESTIGATION_FAILED, CaseStatus.INVESTIGATING)
 
 
 @pytest.mark.parametrize(

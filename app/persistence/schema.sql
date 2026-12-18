@@ -44,6 +44,18 @@ CREATE TABLE IF NOT EXISTS decisions (
     created_at TEXT NOT NULL
 );
 
+CREATE TRIGGER IF NOT EXISTS decisions_block_update
+BEFORE UPDATE ON decisions
+BEGIN
+    SELECT RAISE(ABORT, 'decisions are immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS decisions_block_delete
+BEFORE DELETE ON decisions
+BEGIN
+    SELECT RAISE(ABORT, 'decisions are immutable');
+END;
+
 CREATE TABLE IF NOT EXISTS investigation_results (
     case_id TEXT NOT NULL REFERENCES cases(case_id),
     runtime TEXT NOT NULL CHECK (runtime IN ('langgraph', 'adk')),

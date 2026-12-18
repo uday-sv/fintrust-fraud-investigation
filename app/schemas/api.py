@@ -21,7 +21,7 @@ class HealthResponse(BaseModel):
 
 
 class CaseCreateRequest(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
     case_id: CaseId
     customer_id: CustomerId
@@ -55,6 +55,7 @@ class CaseSummaryResponse(BaseModel):
 
 
 class CaseDetailResponse(CaseSummaryResponse):
+    complaint_text: ComplaintText
     amount: Decimal
     currency: CurrencyCode
     channel: str
@@ -66,6 +67,8 @@ class CaseDetailResponse(CaseSummaryResponse):
 
 
 class InvestigateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     runtime: RuntimeName = RuntimeName.LANGGRAPH
 
 

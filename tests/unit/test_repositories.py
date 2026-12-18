@@ -33,6 +33,20 @@ def test_case_repository_create_get_and_transition(database, sample_case_request
     )
     assert investigating.status is CaseStatus.INVESTIGATING
 
+    failed = repository.update_status(
+        sample_case_request.case_id,
+        CaseStatus.INVESTIGATING,
+        CaseStatus.INVESTIGATION_FAILED,
+    )
+    assert failed.status is CaseStatus.INVESTIGATION_FAILED
+
+    retried = repository.update_status(
+        sample_case_request.case_id,
+        CaseStatus.INVESTIGATION_FAILED,
+        CaseStatus.INVESTIGATING,
+    )
+    assert retried.status is CaseStatus.INVESTIGATING
+
     with pytest.raises(CaseNotFoundError):
         repository.get_case("BFS-FRD-9999")
 

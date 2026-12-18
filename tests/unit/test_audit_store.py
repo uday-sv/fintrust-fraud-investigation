@@ -1,8 +1,10 @@
+from datetime import datetime, timezone
 import sqlite3
 
 import pytest
 
 from app.persistence.audit import AuditStore
+from app.persistence.repositories import CaseRepository
 
 
 def test_audit_events_hash_chain_and_immutability(database):
@@ -51,3 +53,38 @@ def test_audit_events_can_be_scoped_by_case(database):
     events = store.list_events("BFS-FRD-1002")
     assert len(events) == 1
     assert events[0].case_id == "BFS-FRD-1002"
+
+
+def test_decisions_are_immutable(database, sample_case_request):
+    CaseRepository(database).create_case(sample_case_request)
+    timestamp = datetime.now(timezone.utc).isoformat()
+    with database.transaction() as connection:
+        connection.execute(
+            """
+            INSERT INTO decisions (
+                case_id, analyst_identity, decision, rationale, final_route, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                sample_case_request.case_id,
+                "demo-analyst",
+                "APPROVE",
+                "Evidence reviewed and route approved by analyst.",
+                "ESCALATE_TO_FRAUD_INVESTIGATION",
+                timestamp,
+            ),
+        )
+
+    with pytest.raises(sqlite3.IntegrityError):
+        with database.transaction() as connection:
+            connection.execute(
+                "UPDATE decisions SET rationale = 'tampered rationale value' WHERE case_id = ?",
+                (sample_case_request.case_id,),
+            )
+
+    with pytest.raises(sqlite3.IntegrityError):
+        with database.transaction() as connection:
+            connection.execute(
+                "DELETE FROM decisions WHERE case_id = ?",
+                (sample_case_request.case_id,),
+            )

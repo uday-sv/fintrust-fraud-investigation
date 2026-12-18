@@ -78,15 +78,25 @@ class CaseRepository:
             raise CaseNotFoundError(f"case not in expected state: {case_id}")
         return self.get_case(case_id)
 
-    def list_cases(self, customer_id: str | None = None) -> list[CaseRecord]:
+    def list_cases(
+        self,
+        customer_id: str | None = None,
+        status: CaseStatus | None = None,
+    ) -> list[CaseRecord]:
         query = "SELECT * FROM cases"
-        params: tuple[str, ...] = ()
+        clauses = []
+        params: list[str] = []
         if customer_id is not None:
-            query += " WHERE customer_id = ?"
-            params = (customer_id,)
+            clauses.append("customer_id = ?")
+            params.append(customer_id)
+        if status is not None:
+            clauses.append("status = ?")
+            params.append(status.value)
+        if clauses:
+            query += " WHERE " + " AND ".join(clauses)
         query += " ORDER BY created_at DESC"
         with closing(self.database.connect()) as connection:
-            rows = connection.execute(query, params).fetchall()
+            rows = connection.execute(query, tuple(params)).fetchall()
         return [self._row_to_case(row) for row in rows]
 
     def _row_to_case(self, row) -> CaseRecord:
@@ -142,4 +152,19 @@ class InvestigationResultRepository:
             ).fetchone()
         if row is None:
             raise CaseNotFoundError(f"investigation result not found: {case_id}/{runtime}")
+        return InvestigationResult.model_validate(json.loads(row["result_json"]))
+
+    def get_latest_result(self, case_id: str) -> InvestigationResult:
+        with closing(self.database.connect()) as connection:
+            row = connection.execute(
+                """
+                SELECT result_json FROM investigation_results
+                WHERE case_id = ?
+                ORDER BY created_at DESC
+                LIMIT 1
+                """,
+                (case_id,),
+            ).fetchone()
+        if row is None:
+            raise CaseNotFoundError(f"investigation result not found: {case_id}")
         return InvestigationResult.model_validate(json.loads(row["result_json"]))

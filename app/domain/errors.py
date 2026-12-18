@@ -16,3 +16,7 @@ class InvalidStateTransitionError(DomainError):
 
 class AuditVerificationError(DomainError):
     pass
+
+
+class RuntimeNotImplementedError(DomainError):
+    pass

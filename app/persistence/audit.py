@@ -2,6 +2,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 import hashlib
 import json
+import sqlite3
 from typing import Any
 from uuid import uuid4
 
@@ -29,44 +30,57 @@ class AuditStore:
         payload: dict[str, Any],
         timestamp: datetime | None = None,
     ) -> AuditEvent:
-        timestamp = timestamp or datetime.now(timezone.utc)
         with self.database.transaction() as connection:
-            row = connection.execute(
-                "SELECT sequence, event_hash FROM audit_events ORDER BY sequence DESC LIMIT 1"
-            ).fetchone()
-            sequence = 1 if row is None else int(row["sequence"]) + 1
-            prev_hash = "GENESIS" if row is None else row["event_hash"]
-            event_id = str(uuid4())
-            event_core = {
-                "event_id": event_id,
-                "case_id": case_id,
-                "sequence": sequence,
-                "timestamp": timestamp.isoformat(),
-                "actor": actor,
-                "action": action,
-                "payload": payload,
-                "prev_hash": prev_hash,
-            }
-            event_hash = _event_hash(event_core)
-            connection.execute(
-                """
-                INSERT INTO audit_events (
-                    event_id, case_id, sequence, timestamp, actor, action,
-                    payload_json, prev_hash, event_hash
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    event_id,
-                    case_id,
-                    sequence,
-                    timestamp.isoformat(),
-                    actor,
-                    action,
-                    _canonical_json(payload),
-                    prev_hash,
-                    event_hash,
-                ),
+            return self.append_event_in_transaction(
+                connection, case_id, actor, action, payload, timestamp
             )
+
+    def append_event_in_transaction(
+        self,
+        connection: sqlite3.Connection,
+        case_id: str,
+        actor: str,
+        action: str,
+        payload: dict[str, Any],
+        timestamp: datetime | None = None,
+    ) -> AuditEvent:
+        timestamp = timestamp or datetime.now(timezone.utc)
+        row = connection.execute(
+            "SELECT sequence, event_hash FROM audit_events ORDER BY sequence DESC LIMIT 1"
+        ).fetchone()
+        sequence = 1 if row is None else int(row["sequence"]) + 1
+        prev_hash = "GENESIS" if row is None else row["event_hash"]
+        event_id = str(uuid4())
+        event_core = {
+            "event_id": event_id,
+            "case_id": case_id,
+            "sequence": sequence,
+            "timestamp": timestamp.isoformat(),
+            "actor": actor,
+            "action": action,
+            "payload": payload,
+            "prev_hash": prev_hash,
+        }
+        event_hash = _event_hash(event_core)
+        connection.execute(
+            """
+            INSERT INTO audit_events (
+                event_id, case_id, sequence, timestamp, actor, action,
+                payload_json, prev_hash, event_hash
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                event_id,
+                case_id,
+                sequence,
+                timestamp.isoformat(),
+                actor,
+                action,
+                _canonical_json(payload),
+                prev_hash,
+                event_hash,
+            ),
+        )
         return AuditEvent(
             event_id=event_id,
             case_id=case_id,

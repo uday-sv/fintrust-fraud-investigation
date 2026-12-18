@@ -1,12 +1,14 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.domain.enums import AnalystDecision, RecommendedRoute
 from app.schemas.common import CaseId, NonEmptyStr
 
 
 class AnalystDecisionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     decision: AnalystDecision
     rationale: str = Field(min_length=20, max_length=2000)
     final_route: RecommendedRoute

@@ -1,0 +1,77 @@
+from fastapi import APIRouter, Depends, Query, status
+
+from app.api.deps import Principal, ensure_customer_access, get_database, require_roles
+from app.domain.enums import Role, RuntimeName
+from app.persistence.database import Database
+from app.persistence.repositories import InvestigationResultRepository
+from app.schemas.api import (
+    CaseCreateRequest,
+    CaseDetailResponse,
+    CaseSummaryResponse,
+)
+from app.schemas.decision import AnalystDecisionRecord, AnalystDecisionRequest
+from app.schemas.result import InvestigationResult
+from app.services.case_service import CaseService
+from app.services.decision_service import DecisionService
+from app.services.investigation_service import InvestigationService
+
+router = APIRouter(tags=["cases"])
+
+
+@router.post(
+    "/cases",
+    response_model=CaseDetailResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_case(
+    request: CaseCreateRequest,
+    principal: Principal = Depends(require_roles(Role.CUSTOMER, Role.ANALYST)),
+    database: Database = Depends(get_database),
+) -> CaseDetailResponse:
+    ensure_customer_access(principal, request.customer_id)
+    case = CaseService(database).create_case(request, principal)
+    return CaseDetailResponse.model_validate(case.model_dump())
+
+
+@router.get("/cases/{case_id}")
+def get_case(
+    case_id: str,
+    principal: Principal = Depends(
+        require_roles(Role.CUSTOMER, Role.ANALYST, Role.AUDITOR)
+    ),
+    database: Database = Depends(get_database),
+) -> CaseDetailResponse | CaseSummaryResponse:
+    case = CaseService(database).get_case(case_id)
+    ensure_customer_access(principal, case.customer_id)
+    if principal.role is Role.CUSTOMER:
+        return CaseSummaryResponse.model_validate(case.model_dump())
+    return CaseDetailResponse.model_validate(case.model_dump())
+
+
+@router.post("/cases/{case_id}/investigate", response_model=InvestigationResult)
+def investigate_case(
+    case_id: str,
+    runtime: RuntimeName = Query(RuntimeName.LANGGRAPH),
+    principal: Principal = Depends(require_roles(Role.ANALYST)),
+    database: Database = Depends(get_database),
+) -> InvestigationResult:
+    return InvestigationService(database).run_investigation(case_id, runtime)
+
+
+@router.get("/cases/{case_id}/report", response_model=InvestigationResult)
+def get_case_report(
+    case_id: str,
+    principal: Principal = Depends(require_roles(Role.ANALYST, Role.AUDITOR)),
+    database: Database = Depends(get_database),
+) -> InvestigationResult:
+    return InvestigationResultRepository(database).get_latest_result(case_id)
+
+
+@router.post("/cases/{case_id}/decision", response_model=AnalystDecisionRecord)
+def record_case_decision(
+    case_id: str,
+    request: AnalystDecisionRequest,
+    principal: Principal = Depends(require_roles(Role.ANALYST)),
+    database: Database = Depends(get_database),
+) -> AnalystDecisionRecord:
+    return DecisionService(database).record_decision(case_id, request, principal)

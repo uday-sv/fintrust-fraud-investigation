@@ -11,7 +11,7 @@ ALLOWED_TRANSITIONS: dict[CaseStatus, set[CaseStatus]] = {
         CaseStatus.ANALYST_APPROVED,
         CaseStatus.ANALYST_REJECTED,
     },
-    CaseStatus.INVESTIGATION_FAILED: set(),
+    CaseStatus.INVESTIGATION_FAILED: {CaseStatus.INVESTIGATING},
     CaseStatus.ANALYST_APPROVED: set(),
     CaseStatus.ANALYST_REJECTED: set(),
 }

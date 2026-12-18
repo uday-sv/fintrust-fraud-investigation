@@ -2,7 +2,7 @@ import pytest
 
 from app.core.config import Settings
 from app.llm.budget import DailyBudgetGuard
-from app.llm.errors import LLMBudgetExceededError
+from app.llm.errors import LLMBudgetExceededError, LLMValidationError
 from app.llm.fake import FakeLLM
 from app.llm.gemini import GeminiLLM
 from app.schemas.intake import ComplaintIntakeOutput
@@ -99,3 +99,55 @@ def test_gemini_schema_validation_retries_once(database, fixed_today):
     output = llm.generate_json("extract", ComplaintIntakeOutput, operation="test")
     assert output.allegation_category == "duplicate"
     assert calls == ["primary-model", "primary-model"]
+
+
+def test_gemini_invalid_json_raises_after_schema_retry(database, fixed_today):
+    settings = Settings(
+        _env_file=None,
+        llm_mode="live",
+        google_api_key="test-key",
+        gemini_model="primary-model",
+        gemini_fallback_model="fallback-model",
+        gemini_max_calls_per_day=10,
+    )
+    calls = []
+
+    def requester(model, prompt, config):
+        calls.append(model)
+        return "not json"
+
+    llm = GeminiLLM(
+        settings,
+        DailyBudgetGuard(database, 10, today=fixed_today),
+        requester=requester,
+        sleeper=lambda _: None,
+    )
+    with pytest.raises(LLMValidationError):
+        llm.generate_json("extract", ComplaintIntakeOutput, operation="test")
+    assert calls == ["primary-model", "primary-model"]
+
+
+def test_gemini_budget_exceeded_blocks_requester(database, fixed_today):
+    settings = Settings(
+        _env_file=None,
+        llm_mode="live",
+        google_api_key="test-key",
+        gemini_model="primary-model",
+        gemini_fallback_model="fallback-model",
+        gemini_max_calls_per_day=0,
+    )
+    calls = []
+
+    def requester(model, prompt, config):
+        calls.append(model)
+        return "{}"
+
+    llm = GeminiLLM(
+        settings,
+        DailyBudgetGuard(database, 0, today=fixed_today),
+        requester=requester,
+        sleeper=lambda _: None,
+    )
+    with pytest.raises(LLMBudgetExceededError):
+        llm.generate_json("extract", ComplaintIntakeOutput, operation="test")
+    assert calls == []
