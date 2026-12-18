@@ -28,3 +28,32 @@ Actions taken after review:
 - Added `Case_Study_Evaluator_Prompt.md` unchanged to version control.
 - Updated `docs/PLAN.md` so the tool-outage fixture remains `PENDING_ANALYST_REVIEW` with `INSUFFICIENT_EVIDENCE_HOLD`.
 - Created this review log and `docs/devin/DEVIN_WORK_LOG.md`.
+
+## Phase 1 review
+
+Reviewer message verbatim:
+
+```text
+Approved Phase 1. Merge PR #1 into main yourself (gh pr merge 1 --merge).
+
+New simpler workflow from now on:
+- No PRs and no feature branches. Work directly on main.
+- After each phase: run the full test suite. If all tests pass, commit and push to main, save test output to docs/evidence/test_results/phase-N-pytest.txt, add a short entry to DEVIN_WORK_LOG.md and REVIEW_LOG.md (what was built, tests passed, commit hash), then continue to the next phase automatically.
+- Only STOP and ask me if: tests fail and you can't fix them, you need a decision, or before the live Gemini run in Phase 6.
+
+Include these small fixes in Phase 2:
+1. Block UPDATE/DELETE on the decisions table with SQLite triggers + test.
+2. Allow INVESTIGATION_FAILED -> INVESTIGATING (retry) + test.
+3. Add mocked tests for Gemini retry, fallback, budget exceeded and invalid JSON (no real API calls).
+
+Proceed now with Phase 2.
+```
+
+Actions taken after review:
+
+- Merged PR #1 into `main` with `gh pr merge 1 --merge`; local `main` was synced at merge commit `5b931ae`.
+- Switched from phase branches/PRs to direct `main` commits for Phase 2 onward.
+- Added DB-level `UPDATE`/`DELETE` immutability triggers for `decisions` and tests.
+- Added the `INVESTIGATION_FAILED -> INVESTIGATING` retry transition and tests.
+- Added offline mocked Gemini tests for retry, fallback, budget exhaustion, and invalid JSON/schema retry.
+- Built the authenticated FastAPI surface and analyst-only human decision gate, ran the full suite (`46 passed`, `93%` coverage), and committed implementation commit `dfba7bb` to `main`.

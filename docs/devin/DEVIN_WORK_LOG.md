@@ -71,3 +71,42 @@ PR: https://github.com/uday-sv/fintrust-fraud-investigation/pull/1
 - Refined the repository security scan so it detects actual refund/freeze actions without flagging prompt-injection detection strings.
 - Confirmed `GITHUB_PAT` is used only through command-local credential/environment handling and is not present in `.git/config` or the remote URL.
 - GitHub CLI was installed locally at `/home/ubuntu/.local/bin/gh`; repository read/PR operations authenticate via `GH_TOKEN`, but the token cannot change the repository default branch (HTTP 403 on repo administration).
+
+## Phase 2 — API and human decision gate
+
+Branch: `main`
+Implementation commit: `dfba7bb Build Phase 2 API and human decision gate`
+
+### What changed
+
+- Added FastAPI routers for health, cases, investigation runs, reports, review queue, analyst decisions, case audit history, and audit-chain verification.
+- Added `X-API-Key` authentication with customer, analyst, and auditor roles; customer keys are bound to a specific `customer_id`.
+- Added role checks and customer isolation across case create/read, report, review queue, decision, and audit endpoints.
+- Added analyst-only decision handling where `analyst_identity` comes from the authenticated key, never from the request body.
+- Added transactional decision persistence: decision insert, case status update, and two audit events commit or roll back together.
+- Added SQLite triggers blocking `UPDATE` and `DELETE` on `decisions`.
+- Added `INVESTIGATION_FAILED -> INVESTIGATING` retry transition.
+- Added safe exception handlers that return 401/403/404/409/422/501/500 without stack traces or secrets.
+- Added API fixtures and tests for OpenAPI surface, validation, authentication, authorization, customer isolation, decision gate behavior, audit access, and immutable decisions.
+- Added offline Gemini tests for retry, fallback model selection, daily budget exhaustion, and invalid JSON/schema retry.
+
+### Commands and checks run
+
+- `python3 -m compileall -q app tests`
+- `.venv/bin/python -m pytest`
+- `.venv/bin/python -m pytest | tee docs/evidence/test_results/phase-2-pytest.txt`
+- `.venv/bin/python scripts/verify_repo_security.py`
+- `git diff --check`
+
+### Test results
+
+- `46 passed`
+- Coverage: `93%`
+- Evidence: `docs/evidence/test_results/phase-2-pytest.txt`
+- Security scan: passed
+
+### Issues found and fixed
+
+- Added `complaint_text` to the internal case detail response after an API test showed analysts were receiving only the customer-limited view.
+- The implementation commit succeeded before the first push; pushing then required a one-off authenticated URL sourced from `.env`, leaving the PAT out of `.git/config` and the configured remote URL.
+- GitHub's repository default branch still points to `phase-0-plan` because the PAT lacks repository administration rights; active work and pushes continue on `main`.
