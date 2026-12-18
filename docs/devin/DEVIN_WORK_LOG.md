@@ -110,3 +110,44 @@ Implementation commit: `dfba7bb Build Phase 2 API and human decision gate`
 - Added `complaint_text` to the internal case detail response after an API test showed analysts were receiving only the customer-limited view.
 - The implementation commit succeeded before the first push; pushing then required a one-off authenticated URL sourced from `.env`, leaving the PAT out of `.git/config` and the configured remote URL.
 - GitHub's repository default branch still points to `phase-0-plan` because the PAT lacks repository administration rights; active work and pushes continue on `main`.
+
+## Phase 3 — GenAI evidence layer
+
+Branch: `main`
+Implementation commit: `cdae959 Build Phase 3 GenAI evidence layer`
+
+### What changed
+
+- Added delimited, schema-validated complaint intake prompts and deterministic injection-flag merging.
+- Added fallback intake extraction for LLM validation/unavailability failures without live API calls in tests.
+- Added four allowlisted read-only tools: `get_transaction`, `get_device_auth_evidence`, `get_customer_history`, and `search_policy`.
+- Added fixture-backed `OK`/`NOT_FOUND`/`UNAVAILABLE` tool responses with `source_id`, `evidence_id`, and generic error details.
+- Added a tool outage simulator and registry argument validation.
+- Added policy markdown chunking by numbered sections with document/version/section/chunk citations.
+- Added Chroma `PersistentClient` policy retrieval using explicit embeddings, cosine distance, and `POLICY_RAG_MAX_DISTANCE` default `0.75`.
+- Added policy abstention when no passage meets the threshold.
+- Added deterministic `decide_route` shared routing with reason strings citing evidence IDs and policy citation IDs.
+- Added shared investigation pipeline producing the normalized `InvestigationResult` in `PENDING_ANALYST_REVIEW`.
+- Added deterministic report summary/narrative construction with a safe fallback.
+- Added tests for tools, RAG, intake defense, read-only boundaries, and all six fixture scenarios.
+
+### Commands and checks run
+
+- `python3 -m compileall -q app tests`
+- `.venv/bin/python -m pytest`
+- `.venv/bin/python -m pytest | tee docs/evidence/test_results/phase-3-pytest.txt`
+- `.venv/bin/python scripts/verify_repo_security.py`
+- `git diff --check`
+- Manual Chroma check with real `sentence-transformers/all-MiniLM-L6-v2`: relevant query distances `0.395`, `0.429`, `0.619`; unrelated query abstained.
+
+### Test results
+
+- `68 passed`
+- Coverage: `93%`
+- Evidence: `docs/evidence/test_results/phase-3-pytest.txt`
+- Security scan: passed
+
+### Issues found and fixed
+
+- Fixed citation de-duplication because Pydantic citation models are not hashable.
+- Strengthened the deterministic test embedder so unrelated text cannot collide with low-keyword policy chunks and bypass abstention.

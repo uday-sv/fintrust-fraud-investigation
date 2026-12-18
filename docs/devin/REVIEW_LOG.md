@@ -57,3 +57,13 @@ Actions taken after review:
 - Added the `INVESTIGATION_FAILED -> INVESTIGATING` retry transition and tests.
 - Added offline mocked Gemini tests for retry, fallback, budget exhaustion, and invalid JSON/schema retry.
 - Built the authenticated FastAPI surface and analyst-only human decision gate, ran the full suite (`46 passed`, `93%` coverage), and committed implementation commit `dfba7bb` to `main`.
+
+## Phase 3 status
+
+No new reviewer message was required under the approved direct-to-`main` workflow.
+
+Actions taken:
+
+- Built the GenAI evidence layer: delimited intake extraction, four read-only tools, outage simulation, Chroma policy RAG with citations/abstention, shared deterministic routing, and a normalized investigation pipeline.
+- Ran the full suite (`68 passed`, `93%` coverage) and repository security scan.
+- Committed and pushed implementation commit `cdae959` to `main`.
