@@ -232,3 +232,47 @@ Implementation commit: `12bc44c Build Phase 5 Google ADK runtime`
 - Normalized persisted `CaseRecord` data to `CaseCreateRequest` fields inside ADK session state, matching the LangGraph fix from Phase 4.
 - Adjusted the parity assertion to require matching route/priority, abstention status, and lead citation while allowing lower-ranked Chroma top-k passages to vary without changing behavior.
 - Fixed `FakeLLM` call counting so a structured narrative call is counted once rather than once for JSON generation and again for its internal text helper.
+
+## Phase 6 — Streamlit UI and optional MCP adapter
+
+Branch: `main`
+Implementation commit: `b5e5438 Build Phase 6 UI and MCP adapter`
+
+### What changed
+
+- Added `ui/streamlit_app.py` with customer, analyst, auditor, and runtime-comparison workspaces.
+- Added `ui/api_client.py`, an HTTP-only client that sends `X-API-Key` and never accesses SQLite or Chroma directly.
+- Customer UI supports case creation and own-case status lookup.
+- Analyst UI supports review queue refresh, LangGraph/ADK investigation, report viewing, and analyst decision submission without a body-supplied analyst identity.
+- Auditor UI supports case audit history and append-only hash-chain verification.
+- Runtime-comparison UI can compare existing reports or create/run a fresh two-case pair using the same payload against both runtimes.
+- Updated `run.sh` and `run.ps1` with `api` and `ui` modes; API remains the default.
+- Added `API_BASE_URL` to `.env.example`.
+- Added optional `app/mcp_server.py` FastMCP adapter exposing the same four read-only evidence tools with read-only/idempotent annotations.
+- Added offline tests for UI API calls and FastMCP tool registration/response envelopes.
+
+### Commands and checks run
+
+- `python3 -m compileall -q app ui tests`
+- `.venv/bin/python -m streamlit run ui/streamlit_app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true`
+- `curl http://127.0.0.1:8501` returned HTTP `200`
+- Installed-package introspection for `fastmcp==4.2.10`
+- `.venv/bin/python -m pytest --cov=app --cov-report=term-missing | tee docs/evidence/test_results/phase-6-pytest.txt`
+- `.venv/bin/python scripts/verify_repo_security.py`
+- `git diff --check`
+
+### Test results
+
+- `91 passed`
+- Coverage: `94%`
+- Evidence: `docs/evidence/test_results/phase-6-pytest.txt`
+- Security scan: passed
+
+### Issues found and fixed
+
+- Normalized the FastMCP annotation assertion after installed FastMCP serialized MCP hint names as `read_only_hint`/`destructive_hint`.
+- Split the Streamlit HTTP logic into `ui/api_client.py` so endpoint calls are testable without launching Streamlit.
+
+### Approval hold
+
+- No live Gemini call has been made. The one approved live run of `BFS-FRD-1001` on both runtimes remains paused until explicit user approval.
