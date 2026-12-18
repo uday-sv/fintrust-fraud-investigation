@@ -1,7 +1,10 @@
+import os
+
 from app.core.config import Settings
 from app.domain.enums import RuntimeName
 from app.domain.errors import RuntimeNotImplementedError
 from app.llm.adk_fake import FakeAdkLlm
+from app.llm.adk_gemini import GeminiAdkLlm
 from app.llm.factory import get_llm_client
 from app.persistence.database import Database
 from app.rag.embeddings import (
@@ -33,6 +36,7 @@ class InvestigationRuntimeFactory:
         self.embedder = embedder
 
     def create(self, runtime: RuntimeName) -> InvestigationRuntime:
+        self._configure_integrations()
         llm = get_llm_client(self.settings, self.database)
         embedder = self.embedder or self._default_embedder()
         policy = PolicySearchService(
@@ -60,7 +64,7 @@ class InvestigationRuntimeFactory:
             model = (
                 FakeAdkLlm(model="fake-adk")
                 if self.settings.llm_mode == "fake"
-                else self.settings.gemini_model
+                else GeminiAdkLlm(model=self.settings.gemini_model, llm=llm)
             )
             return AdkRuntime(
                 model=model,
@@ -72,6 +76,19 @@ class InvestigationRuntimeFactory:
         raise RuntimeNotImplementedError(
             f"runtime {runtime.value} is implemented in a later phase"
         )
+
+    def _configure_integrations(self) -> None:
+        if self.settings.google_api_key:
+            os.environ["GOOGLE_API_KEY"] = self.settings.google_api_key
+        if not self.settings.langsmith_tracing:
+            return
+        os.environ["LANGSMITH_TRACING"] = "true"
+        os.environ["LANGCHAIN_TRACING_V2"] = "true"
+        os.environ["LANGSMITH_PROJECT"] = self.settings.langsmith_project
+        os.environ["LANGCHAIN_PROJECT"] = self.settings.langsmith_project
+        if self.settings.langsmith_api_key:
+            os.environ["LANGSMITH_API_KEY"] = self.settings.langsmith_api_key
+            os.environ["LANGCHAIN_API_KEY"] = self.settings.langsmith_api_key
 
     def _default_embedder(self) -> EmbeddingProvider:
         if self.settings.llm_mode == "fake":

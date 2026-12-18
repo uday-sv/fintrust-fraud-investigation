@@ -1,0 +1,110 @@
+{
+  "adk": {
+    "events": [
+      {
+        "action": "CASE_CREATED",
+        "actor": "live-demo-analyst",
+        "case_id": "BFS-FRD-1001",
+        "event_hash": "a5f048a346fea0d7b59273441838dd9ba3cceb9c99e0bcf6c629b81aaaf918b1",
+        "event_id": "8a6827cf-1806-4f04-be88-a8ac7d5b0941",
+        "payload": {
+          "actor_role": "analyst",
+          "allegation_type": "unauthorized",
+          "customer_id": "CUST-1024",
+          "transaction_id": "TXN-98765"
+        },
+        "prev_hash": "GENESIS",
+        "sequence": 1,
+        "timestamp": "2026-12-18T15:28:48.257233Z"
+      },
+      {
+        "action": "INVESTIGATION_STARTED",
+        "actor": "system",
+        "case_id": "BFS-FRD-1001",
+        "event_hash": "8cfbbd7e8a7da6d3cafe45d4e0785217e82f6bbdfd6b7c987e4d61154fa2de1a",
+        "event_id": "57f51df0-ff4a-4fe5-b7b8-7efaa44ff710",
+        "payload": {
+          "runtime": "adk"
+        },
+        "prev_hash": "a5f048a346fea0d7b59273441838dd9ba3cceb9c99e0bcf6c629b81aaaf918b1",
+        "sequence": 2,
+        "timestamp": "2026-12-18T15:28:49.245428Z"
+      },
+      {
+        "action": "INVESTIGATION_COMPLETED",
+        "actor": "system",
+        "case_id": "BFS-FRD-1001",
+        "event_hash": "669ffcddc87a6d5e73152accc09525c5c324162c15e8544cafc43c0bd3944bcc",
+        "event_id": "332d4fcb-acb5-44da-930b-5129b3017646",
+        "payload": {
+          "recommended_route": "ESCALATE_TO_FRAUD_INVESTIGATION",
+          "review_priority": "HIGH",
+          "runtime": "adk"
+        },
+        "prev_hash": "8cfbbd7e8a7da6d3cafe45d4e0785217e82f6bbdfd6b7c987e4d61154fa2de1a",
+        "sequence": 3,
+        "timestamp": "2026-12-18T15:28:53.214201Z"
+      }
+    ],
+    "verification": {
+      "broken_at_event_id": null,
+      "events_checked": 3,
+      "message": "audit hash chain verified",
+      "valid": true
+    }
+  },
+  "langgraph": {
+    "events": [
+      {
+        "action": "CASE_CREATED",
+        "actor": "live-demo-analyst",
+        "case_id": "BFS-FRD-1001",
+        "event_hash": "91075dfead0ffef58ffe4c2e432a7946992ce7208d11d43a5bc078be573db0c9",
+        "event_id": "dc63ea00-e638-4667-a3c2-90b50f667397",
+        "payload": {
+          "actor_role": "analyst",
+          "allegation_type": "unauthorized",
+          "customer_id": "CUST-1024",
+          "transaction_id": "TXN-98765"
+        },
+        "prev_hash": "GENESIS",
+        "sequence": 1,
+        "timestamp": "2026-12-18T15:28:23.570259Z"
+      },
+      {
+        "action": "INVESTIGATION_STARTED",
+        "actor": "system",
+        "case_id": "BFS-FRD-1001",
+        "event_hash": "cf9fc73aecb95748d0ad3cfa430632fbb1e8486e863d6182b9eefdd2f44afbf5",
+        "event_id": "11635149-972f-4832-84fd-d7bc5b2131e3",
+        "payload": {
+          "runtime": "langgraph"
+        },
+        "prev_hash": "91075dfead0ffef58ffe4c2e432a7946992ce7208d11d43a5bc078be573db0c9",
+        "sequence": 2,
+        "timestamp": "2026-12-18T15:28:32.049731Z"
+      },
+      {
+        "action": "INVESTIGATION_COMPLETED",
+        "actor": "system",
+        "case_id": "BFS-FRD-1001",
+        "event_hash": "6bbc7c73b24c47dbbdd008ef201ad9a05d40a199501627fdde3a59a076ebfe0f",
+        "event_id": "29800cea-281f-450c-8952-f2389898bc6c",
+        "payload": {
+          "recommended_route": "ESCALATE_TO_FRAUD_INVESTIGATION",
+          "review_priority": "HIGH",
+          "runtime": "langgraph"
+        },
+        "prev_hash": "cf9fc73aecb95748d0ad3cfa430632fbb1e8486e863d6182b9eefdd2f44afbf5",
+        "sequence": 3,
+        "timestamp": "2026-12-18T15:28:48.156923Z"
+      }
+    ],
+    "verification": {
+      "broken_at_event_id": null,
+      "events_checked": 3,
+      "message": "audit hash chain verified",
+      "valid": true
+    }
+  }
+}

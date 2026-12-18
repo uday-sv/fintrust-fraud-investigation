@@ -27,6 +27,7 @@ class GeminiLLM:
         self.requester = requester or self._default_requester
         self.sleeper = sleeper
         self.max_attempts_per_model = max_attempts_per_model
+        self.call_count = 0
         self._client = None
 
     def list_available_models(self) -> set[str]:
@@ -39,7 +40,7 @@ class GeminiLLM:
     ) -> BaseModel:
         config = {
             "response_mime_type": "application/json",
-            "response_schema": schema.model_json_schema(),
+            "response_schema": _schema_for_gemini(schema.model_json_schema()),
         }
         raw = self._request_with_fallback(prompt, config=config, operation=operation)
         try:
@@ -69,9 +70,12 @@ class GeminiLLM:
         operation: str,
     ) -> str:
         errors: list[str] = []
-        for model in (self.settings.gemini_model, self.settings.gemini_fallback_model):
+        for model in dict.fromkeys(
+            (self.settings.gemini_model, self.settings.gemini_fallback_model)
+        ):
             for attempt in range(1, self.max_attempts_per_model + 1):
                 self.budget.consume()
+                self.call_count += 1
                 try:
                     return self.requester(model, prompt, config)
                 except Exception as exc:
@@ -112,6 +116,18 @@ class GeminiLLM:
             kwargs["api_key"] = self.settings.google_api_key
         self._client = genai.Client(**kwargs)
         return self._client
+
+
+def _schema_for_gemini(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {
+            key: _schema_for_gemini(item)
+            for key, item in value.items()
+            if key != "additionalProperties"
+        }
+    if isinstance(value, list):
+        return [_schema_for_gemini(item) for item in value]
+    return value
 
 
 def _load_json(raw: str) -> Any:

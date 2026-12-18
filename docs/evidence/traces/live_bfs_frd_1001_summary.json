@@ -1,0 +1,23 @@
+{
+  "case_id": "BFS-FRD-1001",
+  "generated_at": "2026-12-18T15:28:56.865722+00:00",
+  "langsmith_run_count": 1,
+  "runtimes": {
+    "adk": {
+      "audit_valid": true,
+      "llm_call_count": 2,
+      "narrative_source": "llm",
+      "priority": "HIGH",
+      "route": "ESCALATE_TO_FRAUD_INVESTIGATION",
+      "status": "PENDING_ANALYST_REVIEW"
+    },
+    "langgraph": {
+      "audit_valid": true,
+      "llm_call_count": 3,
+      "narrative_source": "deterministic_fallback",
+      "priority": "HIGH",
+      "route": "ESCALATE_TO_FRAUD_INVESTIGATION",
+      "status": "PENDING_ANALYST_REVIEW"
+    }
+  }
+}

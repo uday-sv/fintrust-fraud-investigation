@@ -24,11 +24,13 @@ class InvestigationService:
         self.runtime_factory = runtime_factory or InvestigationRuntimeFactory(
             self.settings, database
         )
+        self.last_runtime = None
 
     def run_investigation(
         self, case_id: str, runtime: RuntimeName
     ) -> InvestigationResult:
         runtime_impl = self.runtime_factory.create(runtime)
+        self.last_runtime = runtime_impl
         case = self.cases.get_case(case_id)
         if case.status not in {CaseStatus.CASE_CREATED, CaseStatus.INVESTIGATION_FAILED}:
             assert_transition(case.status, CaseStatus.INVESTIGATING)

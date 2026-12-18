@@ -1,0 +1,12 @@
+{
+  "enabled": true,
+  "project": "fintrust-capstone",
+  "runs": [
+    {
+      "id": "01a289c4-e552-70ef-8538-6698c33a4055",
+      "name": "LangGraph",
+      "status": "success",
+      "url": "https://smith.langchain.com/o/f3abe8bf-ed3e-46d1-9ee2-71fddd8bd75b/projects/p/f00e9ca8-79d7-465b-af25-44e27e7191eb/r/01a289c4-e552-70ef-8538-6698c33a4055?poll=true"
+    }
+  ]
+}

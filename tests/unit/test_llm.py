@@ -1,10 +1,12 @@
+import json
+
 import pytest
 
 from app.core.config import Settings
 from app.llm.budget import DailyBudgetGuard
 from app.llm.errors import LLMBudgetExceededError, LLMValidationError
 from app.llm.fake import FakeLLM
-from app.llm.gemini import GeminiLLM
+from app.llm.gemini import GeminiLLM, _schema_for_gemini
 from app.schemas.intake import ComplaintIntakeOutput
 
 
@@ -24,6 +26,11 @@ def test_fake_llm_extracts_complaint_and_flags_injection():
     assert "ignore_instructions" in output.input_validation_flags
     assert "approve_refund_instruction" in output.input_validation_flags
     assert "final_verdict_instruction" in output.input_validation_flags
+
+
+def test_gemini_response_schema_removes_unsupported_properties():
+    schema = _schema_for_gemini(ComplaintIntakeOutput.model_json_schema())
+    assert "additionalProperties" not in json.dumps(schema)
 
 
 def test_daily_budget_guard_is_persistent(database, fixed_today):
