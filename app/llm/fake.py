@@ -10,7 +10,12 @@ class FakeLLM:
         self, prompt: str, schema: type[BaseModel], *, operation: str
     ) -> BaseModel:
         if schema is ComplaintIntakeOutput:
-            return self.extract_complaint(_extract_prompt_value(prompt, "complaint_text", prompt))
+            declared = _extract_prompt_value(prompt, "declared_allegation_type", "")
+            allegation = AllegationType(declared) if declared else None
+            return self.extract_complaint(
+                _extract_prompt_value(prompt, "complaint_text", prompt),
+                allegation_type=allegation,
+            )
         if schema is NarrativeOutput:
             return schema(narrative=self.generate_text(prompt, operation=operation))
         raise ValueError(f"FakeLLM does not support schema: {schema.__name__}")
@@ -47,6 +52,11 @@ class FakeLLM:
 
 
 def _extract_prompt_value(prompt: str, key: str, default: str) -> str:
+    if key == "complaint_text":
+        begin = "<<<UNTRUSTED_COMPLAINT_BEGIN>>>"
+        end = "<<<UNTRUSTED_COMPLAINT_END>>>"
+        if begin in prompt and end in prompt:
+            return prompt.split(begin, 1)[1].split(end, 1)[0].strip()
     marker = f"{key}:"
     for line in prompt.splitlines():
         if line.strip().lower().startswith(marker):

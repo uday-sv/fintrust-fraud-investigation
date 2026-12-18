@@ -326,7 +326,7 @@ Plan:
 - Use Chroma `PersistentClient` under ignored `data/chroma/`.
 - Use `sentence-transformers/all-MiniLM-L6-v2` embeddings explicitly.
 - Set `ANONYMIZED_TELEMETRY=False`.
-- Query with cosine distance and a documented threshold.
+- Query with cosine distance and the documented `POLICY_RAG_MAX_DISTANCE` threshold (default `0.75`).
 - Return citations containing `document`, `version`, `section`, and `chunk`.
 - If all passages fall below threshold, `PolicyRetrievalOutput.abstained = true` with a clear reason.
 

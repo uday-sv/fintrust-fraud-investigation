@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     chroma_path: Path = Path("data/chroma")
     policy_path: Path = Path("data/policies")
     fixture_path: Path = Path("data/fixtures")
+    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    policy_rag_max_distance: float = Field(default=0.75, ge=0.0, le=2.0)
 
     api_keys_json: str = (
         '{"demo-customer-key":{"role":"customer","identity":"demo-customer","customer_id":"CUST-1024"},'

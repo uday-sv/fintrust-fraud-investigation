@@ -29,6 +29,7 @@ class TransactionDetails(BaseModel):
     timestamp: datetime
     status: NonEmptyStr
     associated_location: NonEmptyStr
+    duplicate_group: list[TransactionId] = Field(default_factory=list)
 
 
 class DeviceRecognition(BaseModel):

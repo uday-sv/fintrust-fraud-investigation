@@ -1,8 +1,83 @@
+import hashlib
+import json
+import math
+import re
+from pathlib import Path
+
 from app.domain.enums import Priority, RecommendedRoute, RuntimeName
+from app.llm.fake import FakeLLM
+from app.rag.policy_store import PolicySearchService
+from app.schemas.api import CaseCreateRequest
 from app.schemas.evidence import RiskIndicatorHistoryOutput, TransactionDeviceEvidenceOutput
 from app.schemas.intake import ComplaintIntakeOutput
 from app.schemas.policy import PolicyRetrievalOutput
 from app.schemas.result import InvestigationResult, NormalizedCaseReport, ReportRecommendationOutput
+from app.services.evidence_service import EvidenceService
+from app.services.intake_service import IntakeService
+from app.services.investigation_pipeline import InvestigationPipeline
+from app.services.report_service import ReportService
+from app.tools.evidence_tools import EvidenceTools
+from app.tools.fixtures import FixtureStore
+from app.tools.registry import ToolRegistry
+
+
+class KeywordEmbedder:
+    def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        return [_embed(text) for text in texts]
+
+
+def _embed(text: str) -> list[float]:
+    keywords = (
+        "unauthorized",
+        "card",
+        "duplicate",
+        "transfer",
+        "beneficiary",
+        "device",
+        "authentication",
+        "location",
+        "verification",
+        "evidence",
+        "policy",
+        "hold",
+    )
+    vector = [0.0] * (len(keywords) + 64)
+    tokens = set(re.findall(r"[a-z]+", text.lower()))
+    for index, keyword in enumerate(keywords):
+        if keyword in tokens:
+            vector[index] = 1.0
+    for token in tokens:
+        digest = hashlib.sha256(token.encode("utf-8")).digest()
+        vector[len(keywords) + digest[0] % 64] += 0.2
+    norm = math.sqrt(sum(value * value for value in vector))
+    return [value / norm for value in vector]
+
+
+def load_fixture_case(case_id: str) -> CaseCreateRequest:
+    fixtures = json.loads(Path("data/fixtures/cases.json").read_text(encoding="utf-8"))
+    return CaseCreateRequest.model_validate(fixtures[case_id]["case"])
+
+
+def build_pipeline(tmp_path: Path) -> InvestigationPipeline:
+    fixture_dir = Path("data/fixtures")
+    fixtures = FixtureStore(fixture_dir)
+    policy = PolicySearchService(
+        Path("data/policies"),
+        tmp_path / "chroma",
+        embedder=KeywordEmbedder(),
+        max_distance=0.75,
+        collection_name=f"test-policies-{tmp_path.name}",
+    )
+    tools = EvidenceTools(fixtures, policy_service=policy)
+    registry = ToolRegistry(tools)
+    llm = FakeLLM()
+    return InvestigationPipeline(
+        intake=IntakeService(llm),
+        evidence=EvidenceService(registry),
+        report=ReportService(llm),
+        registry=registry,
+        fixture_dir=fixture_dir,
+    )
 
 
 def make_investigation_result(

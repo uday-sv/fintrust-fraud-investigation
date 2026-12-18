@@ -20,3 +20,11 @@ class AuditVerificationError(DomainError):
 
 class RuntimeNotImplementedError(DomainError):
     pass
+
+
+class ToolNotAllowedError(DomainError):
+    pass
+
+
+class PolicyRetrievalError(DomainError):
+    pass
