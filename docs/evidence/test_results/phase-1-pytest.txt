@@ -1,0 +1,38 @@
+.........................                                                [100%]
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.3-final-0 ________________
+
+Name                              Stmts   Miss  Cover   Missing
+---------------------------------------------------------------
+app/__init__.py                       1      0   100%
+app/core/__init__.py                  2      0   100%
+app/core/config.py                   50      4    92%   53, 56, 58, 62
+app/domain/__init__.py                2      0   100%
+app/domain/enums.py                  40      0   100%
+app/domain/errors.py                 10      0   100%
+app/domain/state_machine.py           6      0   100%
+app/llm/__init__.py                   6      0   100%
+app/llm/base.py                       4      0   100%
+app/llm/budget.py                    27      0   100%
+app/llm/errors.py                     8      0   100%
+app/llm/factory.py                   11      4    64%   10-13
+app/llm/fake.py                      36     13    64%   12-16, 19, 50-54, 60, 62
+app/llm/gemini.py                    87     29    67%   33-35, 57-58, 63, 81, 84, 91-97, 100-114, 125, 133-135
+app/llm/injection.py                  4      0   100%
+app/main.py                          12      0   100%
+app/persistence/__init__.py           4      0   100%
+app/persistence/audit.py             51      2    96%   109, 116
+app/persistence/database.py          29      0   100%
+app/persistence/repositories.py      64     13    80%   76-78, 82-90, 144
+app/schemas/__init__.py               8      0   100%
+app/schemas/api.py                   56      0   100%
+app/schemas/audit.py                 19      0   100%
+app/schemas/common.py                15      4    73%   17, 21-23
+app/schemas/decision.py              16      0   100%
+app/schemas/evidence.py              60      0   100%
+app/schemas/intake.py                12      0   100%
+app/schemas/policy.py                16      0   100%
+app/schemas/result.py                43      0   100%
+---------------------------------------------------------------
+TOTAL                               699     69    90%
+25 passed in 2.18s

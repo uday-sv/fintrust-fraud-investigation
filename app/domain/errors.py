@@ -1,0 +1,18 @@
+class DomainError(Exception):
+    pass
+
+
+class CaseNotFoundError(DomainError):
+    pass
+
+
+class DuplicateCaseError(DomainError):
+    pass
+
+
+class InvalidStateTransitionError(DomainError):
+    pass
+
+
+class AuditVerificationError(DomainError):
+    pass

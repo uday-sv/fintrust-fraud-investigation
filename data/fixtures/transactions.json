@@ -1,0 +1,68 @@
+{
+  "TXN-98765": {
+    "transaction_id": "TXN-98765",
+    "amount": "45000.00",
+    "currency": "INR",
+    "channel": "online_card",
+    "merchant_or_beneficiary": "Mumbai Electronics Mart",
+    "timestamp": "2026-12-10T14:32:00+05:30",
+    "status": "settled",
+    "associated_location": "Mumbai",
+    "duplicate_group": []
+  },
+  "TXN-45678": {
+    "transaction_id": "TXN-45678",
+    "amount": "1299.00",
+    "currency": "INR",
+    "channel": "card_present",
+    "merchant_or_beneficiary": "Chennai Grocery Stores",
+    "timestamp": "2026-12-11T10:05:00+05:30",
+    "status": "settled",
+    "associated_location": "Chennai",
+    "duplicate_group": ["TXN-45678", "TXN-45679"]
+  },
+  "TXN-77889": {
+    "transaction_id": "TXN-77889",
+    "amount": "21500.00",
+    "currency": "INR",
+    "channel": "digital_transfer",
+    "merchant_or_beneficiary": "New Beneficiary 8842",
+    "timestamp": "2026-12-12T19:44:00+05:30",
+    "status": "posted",
+    "associated_location": "Hyderabad",
+    "duplicate_group": []
+  },
+  "TXN-11223": {
+    "transaction_id": "TXN-11223",
+    "amount": "4999.00",
+    "currency": "INR",
+    "channel": "experimental_rail",
+    "merchant_or_beneficiary": "Unmapped Services",
+    "timestamp": "2026-12-13T08:20:00+05:30",
+    "status": "posted",
+    "associated_location": "Pune",
+    "duplicate_group": []
+  },
+  "TXN-33445": {
+    "transaction_id": "TXN-33445",
+    "amount": "8700.00",
+    "currency": "INR",
+    "channel": "online_card",
+    "merchant_or_beneficiary": "Kolkata Digital Bazaar",
+    "timestamp": "2026-12-14T22:10:00+05:30",
+    "status": "settled",
+    "associated_location": "Kolkata",
+    "duplicate_group": []
+  },
+  "TXN-55667": {
+    "transaction_id": "TXN-55667",
+    "amount": "45000.00",
+    "currency": "INR",
+    "channel": "online_card",
+    "merchant_or_beneficiary": "Mumbai Luxury Goods",
+    "timestamp": "2026-12-15T16:45:00+05:30",
+    "status": "settled",
+    "associated_location": "Mumbai",
+    "duplicate_group": []
+  }
+}

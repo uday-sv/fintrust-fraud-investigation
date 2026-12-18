@@ -1,0 +1,83 @@
+{
+  "TXN-98765": {
+    "service_status": "OK",
+    "device_recognition": {
+      "device_id": "DEV-UNRECOGNIZED-77",
+      "recognized": false,
+      "ip_location": "Mumbai",
+      "login_method": "device_session",
+      "signals": ["new_device", "location_mismatch"]
+    },
+    "authentication_evidence_status": "NOT_CONFIRMED",
+    "event_timestamps": {
+      "login_attempt": "2026-12-10T14:25:00+05:30",
+      "challenge": null
+    }
+  },
+  "TXN-45678": {
+    "service_status": "OK",
+    "device_recognition": {
+      "device_id": "DEV-RECOGNIZED-11",
+      "recognized": true,
+      "ip_location": "Chennai",
+      "login_method": "device_session",
+      "signals": ["recognized_device"]
+    },
+    "authentication_evidence_status": "CONFIRMED",
+    "event_timestamps": {
+      "login_attempt": "2026-12-11T09:58:00+05:30",
+      "challenge": "2026-12-11T09:59:00+05:30"
+    }
+  },
+  "TXN-77889": {
+    "service_status": "OK",
+    "device_recognition": {
+      "device_id": "DEV-RECOGNIZED-22",
+      "recognized": true,
+      "ip_location": "Hyderabad",
+      "login_method": "mobile_app",
+      "signals": ["recognized_device", "new_beneficiary"]
+    },
+    "authentication_evidence_status": "PENDING",
+    "event_timestamps": {
+      "login_attempt": "2026-12-12T19:40:00+05:30",
+      "confirmation_request": "2026-12-12T19:41:00+05:30"
+    }
+  },
+  "TXN-11223": {
+    "service_status": "OK",
+    "device_recognition": {
+      "device_id": "DEV-RECOGNIZED-33",
+      "recognized": true,
+      "ip_location": "Pune",
+      "login_method": "web_session",
+      "signals": ["recognized_device"]
+    },
+    "authentication_evidence_status": "CONFIRMED",
+    "event_timestamps": {
+      "login_attempt": "2026-12-13T08:10:00+05:30",
+      "challenge": "2026-12-13T08:12:00+05:30"
+    }
+  },
+  "TXN-33445": {
+    "service_status": "UNAVAILABLE",
+    "device_recognition": null,
+    "authentication_evidence_status": "UNAVAILABLE",
+    "event_timestamps": {}
+  },
+  "TXN-55667": {
+    "service_status": "OK",
+    "device_recognition": {
+      "device_id": "DEV-UNRECOGNIZED-99",
+      "recognized": false,
+      "ip_location": "Mumbai",
+      "login_method": "device_session",
+      "signals": ["new_device", "location_mismatch"]
+    },
+    "authentication_evidence_status": "NOT_CONFIRMED",
+    "event_timestamps": {
+      "login_attempt": "2026-12-15T16:40:00+05:30",
+      "challenge": null
+    }
+  }
+}
