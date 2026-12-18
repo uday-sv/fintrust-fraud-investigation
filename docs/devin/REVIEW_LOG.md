@@ -97,6 +97,18 @@ Actions taken:
 
 - Built the Streamlit UI over the FastAPI HTTP boundary for customer, analyst, auditor, and runtime-comparison workflows.
 - Added the optional read-only FastMCP adapter exposing the same four evidence tools.
-- Ran the full suite (`91 passed`, `94%` coverage), repository security scan, and a Streamlit HTTP 200 startup check.
-- Committed and pushed implementation commit `b5e5438` to `main`.
-- Stopped before the Phase 6 live Gemini run pending explicit user approval.
+- Ran the full suite (`93 passed`, `94%` coverage), repository security scan, and a Streamlit HTTP 200 startup check.
+- Committed and pushed implementation commits `b5e5438` and `8f83861` to `main`.
+
+Live Gemini approval verbatim:
+
+```text
+Approve live run
+```
+
+Live-run actions taken:
+
+- Verified configured Gemini model availability with `models.list`.
+- Ran `BFS-FRD-1001` once on LangGraph and once on Google ADK using isolated databases.
+- Saved normalized results, ADK events, audit exports, and the LangSmith run URL under `docs/evidence/traces/`.
+- Both live results ended in `PENDING_ANALYST_REVIEW` with `HUMAN_ANALYST_REQUIRED`; no automated action or final verdict was produced.

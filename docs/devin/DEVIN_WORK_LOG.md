@@ -236,7 +236,7 @@ Implementation commit: `12bc44c Build Phase 5 Google ADK runtime`
 ## Phase 6 — Streamlit UI and optional MCP adapter
 
 Branch: `main`
-Implementation commit: `b5e5438 Build Phase 6 UI and MCP adapter`
+Implementation commits: `b5e5438 Build Phase 6 UI and MCP adapter`, `8f83861 Add approved Phase 6 live evidence`
 
 ### What changed
 
@@ -249,30 +249,39 @@ Implementation commit: `b5e5438 Build Phase 6 UI and MCP adapter`
 - Updated `run.sh` and `run.ps1` with `api` and `ui` modes; API remains the default.
 - Added `API_BASE_URL` to `.env.example`.
 - Added optional `app/mcp_server.py` FastMCP adapter exposing the same four read-only evidence tools with read-only/idempotent annotations.
-- Added offline tests for UI API calls and FastMCP tool registration/response envelopes.
+- Added `GeminiAdkLlm` so live ADK intake uses the same Gemini retry, fallback, schema validation, and persistent daily budget guard as LangGraph.
+- Added ADK native `output_schema` validation for `ComplaintIntakeOutput`.
+- Added environment-driven LangSmith/LangChain tracing variables and `GOOGLE_API_KEY` propagation for ADK.
+- Added `scripts/run_live_gemini_demo.py` to run one approved live case in isolated per-runtime databases and export normalized results, ADK events, audit verification, and LangSmith links.
+- Ran the approved live `BFS-FRD-1001` investigation on both runtimes; both returned `PENDING_ANALYST_REVIEW`, `HUMAN_ANALYST_REQUIRED`, `HIGH`, and `ESCALATE_TO_FRAUD_INVESTIGATION` with valid audit chains.
+- Saved live evidence under `docs/evidence/traces/`, including one LangSmith run URL and six ADK workflow events.
+- Added offline tests for UI API calls, FastMCP tool registration/response envelopes, ADK Gemini delegation, and Gemini response-schema sanitization.
 
 ### Commands and checks run
 
 - `python3 -m compileall -q app ui tests`
 - `.venv/bin/python -m streamlit run ui/streamlit_app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true`
 - `curl http://127.0.0.1:8501` returned HTTP `200`
-- Installed-package introspection for `fastmcp==4.2.10`
+- Installed-package introspection for `fastmcp==4.2.10` and LangSmith run APIs
+- `models.list` verified configured Gemini model availability before the approved live run
+- `.venv/bin/python scripts/run_live_gemini_demo.py --case-id BFS-FRD-1001`
 - `.venv/bin/python -m pytest --cov=app --cov-report=term-missing | tee docs/evidence/test_results/phase-6-pytest.txt`
 - `.venv/bin/python scripts/verify_repo_security.py`
 - `git diff --check`
 
 ### Test results
 
-- `91 passed`
+- `93 passed`
 - Coverage: `94%`
 - Evidence: `docs/evidence/test_results/phase-6-pytest.txt`
+- Live-run evidence: `docs/evidence/traces/live_bfs_frd_1001_summary.json` plus result, ADK-event, audit, and LangSmith JSON files
 - Security scan: passed
 
 ### Issues found and fixed
 
 - Normalized the FastMCP annotation assertion after installed FastMCP serialized MCP hint names as `read_only_hint`/`destructive_hint`.
 - Split the Streamlit HTTP logic into `ui/api_client.py` so endpoint calls are testable without launching Streamlit.
-
-### Approval hold
-
-- No live Gemini call has been made. The one approved live run of `BFS-FRD-1001` on both runtimes remains paused until explicit user approval.
+- Normalized persisted `CaseRecord` data in `GeminiAdkLlm` after the first live ADK attempt exposed `status`, `created_at`, and `updated_at` in session payloads.
+- Removed unsupported `additionalProperties` keys from Gemini response schemas because Gemini Developer API rejected them.
+- Deduplicated identical primary/fallback model names to avoid redundant live calls.
+- LangGraph live intake succeeded; its report narrative used deterministic fallback after Gemini retries, while ADK produced a live narrative. The summary records three LangGraph call attempts and two ADK calls.
