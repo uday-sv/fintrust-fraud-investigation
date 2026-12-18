@@ -112,3 +112,18 @@ Live-run actions taken:
 - Ran `BFS-FRD-1001` once on LangGraph and once on Google ADK using isolated databases.
 - Saved normalized results, ADK events, audit exports, and the LangSmith run URL under `docs/evidence/traces/`.
 - Both live results ended in `PENDING_ANALYST_REVIEW` with `HUMAN_ANALYST_REQUIRED`; no automated action or final verdict was produced.
+
+## Phase 7 status
+
+No new reviewer message was required under the approved direct-to-`main` workflow.
+
+Actions taken:
+
+- Added analyst/auditor `GET /cases/{case_id}/evidence` maintenance endpoint and Streamlit/API-client support.
+- Completed evaluator-facing README, architecture, traceability, security/governance, demo script, and Devin assignment documentation.
+- Ran the final full suite (`95 passed`, `94%` coverage), repository security scan, whitespace check, and evaluator self-check.
+- Committed implementation commit `b24b880` to `main`.
+
+Remaining repository-administration gap:
+
+- The remote GitHub default branch still needs to be changed to `main`; the available PAT gets HTTP 403 on that repository setting. All project work is on `main`.

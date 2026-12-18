@@ -285,3 +285,42 @@ Implementation commits: `b5e5438 Build Phase 6 UI and MCP adapter`, `8f83861 Add
 - Removed unsupported `additionalProperties` keys from Gemini response schemas because Gemini Developer API rejected them.
 - Deduplicated identical primary/fallback model names to avoid redundant live calls.
 - LangGraph live intake succeeded; its report narrative used deterministic fallback after Gemini retries, while ADK produced a live narrative. The summary records three LangGraph call attempts and two ADK calls.
+
+## Phase 7 — Evidence endpoint and final evaluator documentation
+
+Branch: `main`
+Implementation commit: `b24b880 Complete Phase 7 evaluator documentation and evidence endpoint`
+
+### What changed
+
+- Added `GET /cases/{case_id}/evidence` for analyst and auditor roles, returning the persisted normalized evidence bundle, policy citations, audit IDs, and trace IDs without exposing raw complaint text or internal mutable tables.
+- Added `CaseEvidenceResponse` schema and wired the UI HTTP client plus Streamlit evidence display.
+- Added API and UI-client tests for the evidence endpoint and OpenAPI surface.
+- Added `README.md` with participant name, business objectives, setup, endpoint map, stack, and documentation index.
+- Added `docs/ARCHITECTURE.md` covering layers, component/agent responsibilities, the eight-step workflow, both runtimes, data stores, and safe failure behavior.
+- Added `docs/TRACEABILITY.md` mapping every evaluator Step 1 requirement, scoring dimension, required scenario, and critical-failure protection to observable evidence.
+- Added `docs/SECURITY_AND_GOVERNANCE.md` covering the authorization matrix, threat model, human-gate layers, audit controls, and residual limitations.
+- Added `docs/DEMO_SCRIPT.md` with executable local API/UI, decision-gate, audit, parity, MCP, test, and live-trace walkthrough steps.
+- Added `docs/devin/DEVIN_ENGINEERING_ASSIGNMENT.md` documenting the task, delivered scope, constraints, phase workflow, review model, and the outstanding GitHub default-branch administration item.
+- Completed the evaluator self-check: all mandatory artifacts exist; runtime/tool/RAG code has no refund, freeze, or final-decision symbols; four approved tools and both runtimes remain covered by tests.
+
+### Commands and checks run
+
+- `python3 -m compileall -q app ui tests scripts`
+- `.venv/bin/python -m pytest tests/api/test_cases_api.py tests/unit/test_ui_api_client.py -q`
+- `.venv/bin/python -m pytest --cov=app --cov-report=term-missing | tee docs/evidence/test_results/phase-7-pytest.txt`
+- `.venv/bin/python scripts/verify_repo_security.py`
+- `git diff --check`
+- Evaluator artifact existence and forbidden runtime-symbol self-check
+
+### Test results
+
+- `95 passed`
+- Coverage: `94%`
+- Evidence: `docs/evidence/test_results/phase-7-pytest.txt`
+- Security scan: passed
+
+### Issues found and fixed
+
+- No blocking issue found in the final suite.
+- The only known residual item is repository administration: GitHub's remote default branch still needs manual update to `main` because the available PAT receives HTTP 403 on that setting.
