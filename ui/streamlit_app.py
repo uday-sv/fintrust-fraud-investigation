@@ -73,7 +73,7 @@ def main() -> None:
 
 
 def _inject_styles() -> None:
-    st.markdown(
+    st.html(
         """
         <style>
         [data-testid="stAppViewContainer"] {
@@ -114,8 +114,7 @@ def _inject_styles() -> None:
             border-radius: 8px;
         }
         </style>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
@@ -186,7 +185,11 @@ def _analyst_view(client: FinTrustApiClient) -> None:
             result = client.review_queue()
             _show_result(result, "Review queue")
             if result.ok and isinstance(result.body, list):
-                st.dataframe(result.body, use_container_width=True)
+                st.dataframe(
+                    result.body,
+                    width="stretch",
+                    alt="Pending fraud investigation review queue",
+                )
 
     with run_col:
         st.subheader("Run investigation")
@@ -241,7 +244,11 @@ def _auditor_view(client: FinTrustApiClient) -> None:
             result = client.case_audit(case_id)
             _show_result(result, "Case audit")
             if result.ok and isinstance(result.body, list):
-                st.dataframe(result.body, use_container_width=True)
+                st.dataframe(
+                    result.body,
+                    width="stretch",
+                    alt="Append-only audit events for the selected case",
+                )
     with verify_col:
         st.subheader("Audit chain verification")
         if st.button("Verify append-only audit chain"):
@@ -330,7 +337,8 @@ def _compare_report_results(langgraph: ApiResult, adk: ApiResult) -> None:
     st.subheader("Agreement")
     st.dataframe(
         [{"metric": key, "matches": value} for key, value in metrics.items()],
-        use_container_width=True,
+        width="stretch",
+        alt="Agreement metrics comparing LangGraph and Google ADK results",
     )
 
 
