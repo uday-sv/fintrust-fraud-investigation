@@ -22,48 +22,101 @@ ROUTES = [
 def main() -> None:
     st.set_page_config(
         page_title="FinTrust Fraud Investigation",
-        page_icon="F",
+        page_icon=":material/account_balance:",
         layout="wide",
+        initial_sidebar_state="expanded",
     )
-    st.title("FinTrust Banking Fraud Investigation")
-    st.caption(
-        "Human-governed case investigation. The UI calls the FastAPI service "
-        "over HTTP and never connects to application storage directly."
-    )
+    _inject_styles()
 
+    with st.container(border=True):
+        st.title("FinTrust Fraud Investigation")
+        st.markdown(
+            "Human-governed dispute review for synthetic banking cases. "
+            "AI prepares evidence and recommendations; analysts make every consequential decision."
+        )
+
+    st.sidebar.markdown("### Connection")
     base_url = st.sidebar.text_input(
         "FastAPI base URL",
         value=os.getenv("API_BASE_URL", "http://127.0.0.1:8000"),
     )
     api_key = st.sidebar.text_input("X-API-Key", type="password")
-    st.sidebar.caption(
-        "Local demo keys are defined by API_KEYS_JSON; never paste production credentials."
+    st.sidebar.caption("Use the local demo key for the workspace you select.")
+    st.sidebar.divider()
+    workspace = st.sidebar.radio(
+        "Workspace",
+        ["Customer", "Analyst", "Auditor", "Runtime comparison"],
     )
 
     if not api_key:
-        st.info("Enter an API key to use the demo roles.")
+        st.info("Enter an API key in the sidebar to begin.")
         return
 
     with FinTrustApiClient(base_url, api_key) as client:
         health = client.health()
         if health.ok:
             st.sidebar.success(
-                f"API healthy · mode {health.body.get('llm_mode', 'unknown')}"
+                f"Connected · {health.body.get('llm_mode', 'unknown')} mode"
             )
         else:
             _show_result(health, "API health check")
 
-        customer_tab, analyst_tab, auditor_tab, compare_tab = st.tabs(
-            ["Customer", "Analyst", "Auditor", "Runtime comparison"]
-        )
-        with customer_tab:
+        st.markdown(f"## {workspace}")
+        if workspace == "Customer":
             _customer_view(client)
-        with analyst_tab:
+        elif workspace == "Analyst":
             _analyst_view(client)
-        with auditor_tab:
+        elif workspace == "Auditor":
             _auditor_view(client)
-        with compare_tab:
+        else:
             _comparison_view(client)
+
+
+def _inject_styles() -> None:
+    st.markdown(
+        """
+        <style>
+        [data-testid="stAppViewContainer"] {
+            background: #f6f8fa;
+        }
+        [data-testid="stHeader"] {
+            background: rgba(246, 248, 250, 0);
+        }
+        [data-testid="stSidebar"] {
+            background: #eef2f5;
+        }
+        [data-testid="stSidebar"] * {
+            color: #243b53;
+        }
+        .block-container {
+            max-width: 1180px;
+            padding-top: 2rem;
+            padding-bottom: 3rem;
+        }
+        h1, h2, h3 {
+            color: #16324f;
+        }
+        div[data-testid="stForm"], div[data-testid="stVerticalBlockBorderWrapper"] {
+            border-color: #d7dee5;
+        }
+        .stButton > button, .stFormSubmitButton > button {
+            background: #245b78;
+            border: 1px solid #245b78;
+            border-radius: 8px;
+            color: #ffffff;
+        }
+        .stButton > button:hover, .stFormSubmitButton > button:hover {
+            background: #1d4b64;
+            border-color: #1d4b64;
+            color: #ffffff;
+        }
+        [data-testid="stDataFrame"], [data-testid="stJson"] {
+            border-radius: 8px;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def _customer_view(client: FinTrustApiClient) -> None:
