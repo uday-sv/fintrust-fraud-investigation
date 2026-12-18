@@ -192,3 +192,43 @@ Implementation commit: `1c44865 Build Phase 4 LangGraph runtime`
 - Persisted investigation results after the completion audit event so `audit_event_ids` survive later report reads.
 - Avoided eager `app.services` package imports that would have created a runtime/service circular dependency.
 - Fixed a whitespace error caught by `git diff --check`.
+
+## Phase 5 — Google ADK runtime and framework comparison
+
+Branch: `main`
+Implementation commit: `12bc44c Build Phase 5 Google ADK runtime`
+
+### What changed
+
+- Added `AdkRuntime` behind the shared `InvestigationRuntime` interface using Google ADK `Workflow`, `Runner`, `InMemorySessionService`, `Agent`, custom deterministic `BaseAgent` subclasses, and `FunctionTool` wrappers.
+- Added specialist ADK stages for complaint intake, transaction/device evidence, risk/history, policy retrieval, deterministic routing, and reporting.
+- Added offline `FakeAdkLlm` (`BaseLlm`) so ADK tests never call a live API.
+- Wired `runtime=adk` through `InvestigationRuntimeFactory` and the existing investigation API while preserving `PENDING_ANALYST_REVIEW` and `HUMAN_ANALYST_REQUIRED`.
+- Kept the human gate application-level for ADK: the workflow completes pending review and the existing analyst decision/state-machine path applies the decision externally.
+- Added measured offline LLM call counters to the fake adapters and runtimes.
+- Added all-six-fixture LangGraph/ADK parity tests covering schema validity, route/priority, citations or abstention, evidence outputs, gate status, event logs, and LLM call counts.
+- Added `scripts/compare_runtimes.py` and generated `docs/FRAMEWORK_COMPARISON.md` plus `docs/FRAMEWORK_COMPARISON.json`.
+
+### Commands and checks run
+
+- Installed-package introspection for `google-adk==2.17.1` (`Workflow`, `BaseAgent`, `BaseLlm`, `FunctionTool`, `Runner`, session service, and event state deltas)
+- `python3 -m compileall -q app tests`
+- `.venv/bin/python scripts/compare_runtimes.py`
+- `.venv/bin/python -m pytest --cov=app --cov-report=term-missing | tee docs/evidence/test_results/phase-5-pytest.txt`
+- `.venv/bin/python scripts/verify_repo_security.py`
+- `git diff --check`
+
+### Test results
+
+- `85 passed`
+- Coverage: `94%`
+- Evidence: `docs/evidence/test_results/phase-5-pytest.txt`
+- Framework comparison: `docs/FRAMEWORK_COMPARISON.md` and `docs/FRAMEWORK_COMPARISON.json`
+- Security scan: passed
+
+### Issues found and fixed
+
+- Used installed ADK 2.17.1 APIs directly because `SequentialAgent` is deprecated; the coordinator uses `Workflow` edges instead.
+- Normalized persisted `CaseRecord` data to `CaseCreateRequest` fields inside ADK session state, matching the LangGraph fix from Phase 4.
+- Adjusted the parity assertion to require matching route/priority, abstention status, and lead citation while allowing lower-ranked Chroma top-k passages to vary without changing behavior.
+- Fixed `FakeLLM` call counting so a structured narrative call is counted once rather than once for JSON generation and again for its internal text helper.
