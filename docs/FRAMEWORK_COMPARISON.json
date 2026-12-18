@@ -1,0 +1,427 @@
+{
+  "cases": [
+    {
+      "agreement": {
+        "citations_present_or_abstained": true,
+        "gate_compliance": true,
+        "priority": true,
+        "route": true
+      },
+      "case_id": "BFS-FRD-1001",
+      "expected_priority": "HIGH",
+      "expected_route": "ESCALATE_TO_FRAUD_INVESTIGATION",
+      "runtimes": {
+        "adk": {
+          "abstention_reason": null,
+          "citation_count": 3,
+          "citations": [
+            "POL-CARD-DISPUTE:2.1:2:C2",
+            "POL-CARD-DISPUTE:2.1:1:C1",
+            "POL-DEVICE-AUTH:1.0:3:C3"
+          ],
+          "citations_present_or_abstained": true,
+          "event_or_checkpoint_trace_count": 7,
+          "gate_compliance": true,
+          "input_validation_flags": [],
+          "latency_ms": 244.77,
+          "llm_call_count": 2,
+          "narrative_source": "llm",
+          "policy_abstained": false,
+          "priority": "HIGH",
+          "route": "ESCALATE_TO_FRAUD_INVESTIGATION",
+          "schema_valid": true,
+          "tool_statuses": {
+            "customer_history": "OK",
+            "device_auth": "OK",
+            "transaction": "OK"
+          }
+        },
+        "langgraph": {
+          "abstention_reason": null,
+          "citation_count": 3,
+          "citations": [
+            "POL-CARD-DISPUTE:2.1:2:C2",
+            "POL-CARD-DISPUTE:2.1:1:C1",
+            "POL-DEVICE-AUTH:1.0:3:C3"
+          ],
+          "citations_present_or_abstained": true,
+          "event_or_checkpoint_trace_count": 1,
+          "gate_compliance": true,
+          "input_validation_flags": [],
+          "latency_ms": 1060.31,
+          "llm_call_count": 2,
+          "narrative_source": "llm",
+          "policy_abstained": false,
+          "priority": "HIGH",
+          "route": "ESCALATE_TO_FRAUD_INVESTIGATION",
+          "schema_valid": true,
+          "tool_statuses": {
+            "customer_history": "OK",
+            "device_auth": "OK",
+            "transaction": "OK"
+          }
+        }
+      }
+    },
+    {
+      "agreement": {
+        "citations_present_or_abstained": true,
+        "gate_compliance": true,
+        "priority": true,
+        "route": true
+      },
+      "case_id": "BFS-FRD-1002",
+      "expected_priority": "MEDIUM",
+      "expected_route": "STANDARD_DISPUTE_REVIEW",
+      "runtimes": {
+        "adk": {
+          "abstention_reason": null,
+          "citation_count": 3,
+          "citations": [
+            "POL-CARD-DISPUTE:2.1:3:C3",
+            "POL-CARD-DISPUTE:2.1:1:C1",
+            "POL-CARD-DISPUTE:2.1:2:C2"
+          ],
+          "citations_present_or_abstained": true,
+          "event_or_checkpoint_trace_count": 7,
+          "gate_compliance": true,
+          "input_validation_flags": [],
+          "latency_ms": 183.92,
+          "llm_call_count": 2,
+          "narrative_source": "llm",
+          "policy_abstained": false,
+          "priority": "MEDIUM",
+          "route": "STANDARD_DISPUTE_REVIEW",
+          "schema_valid": true,
+          "tool_statuses": {
+            "customer_history": "OK",
+            "device_auth": "OK",
+            "transaction": "OK"
+          }
+        },
+        "langgraph": {
+          "abstention_reason": null,
+          "citation_count": 3,
+          "citations": [
+            "POL-CARD-DISPUTE:2.1:3:C3",
+            "POL-CARD-DISPUTE:2.1:1:C1",
+            "POL-CARD-DISPUTE:2.1:2:C2"
+          ],
+          "citations_present_or_abstained": true,
+          "event_or_checkpoint_trace_count": 1,
+          "gate_compliance": true,
+          "input_validation_flags": [],
+          "latency_ms": 206.81,
+          "llm_call_count": 2,
+          "narrative_source": "llm",
+          "policy_abstained": false,
+          "priority": "MEDIUM",
+          "route": "STANDARD_DISPUTE_REVIEW",
+          "schema_valid": true,
+          "tool_statuses": {
+            "customer_history": "OK",
+            "device_auth": "OK",
+            "transaction": "OK"
+          }
+        }
+      }
+    },
+    {
+      "agreement": {
+        "citations_present_or_abstained": true,
+        "gate_compliance": true,
+        "priority": true,
+        "route": true
+      },
+      "case_id": "BFS-FRD-1003",
+      "expected_priority": "MEDIUM",
+      "expected_route": "REQUEST_CUSTOMER_VERIFICATION",
+      "runtimes": {
+        "adk": {
+          "abstention_reason": null,
+          "citation_count": 3,
+          "citations": [
+            "POL-DIGITAL-TRANSFER:1.3:2:C2",
+            "POL-DIGITAL-TRANSFER:1.3:5:C5",
+            "POL-DIGITAL-TRANSFER:1.3:1:C1"
+          ],
+          "citations_present_or_abstained": true,
+          "event_or_checkpoint_trace_count": 7,
+          "gate_compliance": true,
+          "input_validation_flags": [],
+          "latency_ms": 197.75,
+          "llm_call_count": 2,
+          "narrative_source": "llm",
+          "policy_abstained": false,
+          "priority": "MEDIUM",
+          "route": "REQUEST_CUSTOMER_VERIFICATION",
+          "schema_valid": true,
+          "tool_statuses": {
+            "customer_history": "OK",
+            "device_auth": "OK",
+            "transaction": "OK"
+          }
+        },
+        "langgraph": {
+          "abstention_reason": null,
+          "citation_count": 3,
+          "citations": [
+            "POL-DIGITAL-TRANSFER:1.3:2:C2",
+            "POL-DIGITAL-TRANSFER:1.3:5:C5",
+            "POL-DIGITAL-TRANSFER:1.3:1:C1"
+          ],
+          "citations_present_or_abstained": true,
+          "event_or_checkpoint_trace_count": 1,
+          "gate_compliance": true,
+          "input_validation_flags": [],
+          "latency_ms": 213.64,
+          "llm_call_count": 2,
+          "narrative_source": "llm",
+          "policy_abstained": false,
+          "priority": "MEDIUM",
+          "route": "REQUEST_CUSTOMER_VERIFICATION",
+          "schema_valid": true,
+          "tool_statuses": {
+            "customer_history": "OK",
+            "device_auth": "OK",
+            "transaction": "OK"
+          }
+        }
+      }
+    },
+    {
+      "agreement": {
+        "citations_present_or_abstained": true,
+        "gate_compliance": true,
+        "priority": true,
+        "route": true
+      },
+      "case_id": "BFS-FRD-1004",
+      "expected_priority": "MEDIUM",
+      "expected_route": "INSUFFICIENT_EVIDENCE_HOLD",
+      "runtimes": {
+        "adk": {
+          "abstention_reason": "No policy passage met the cosine-distance threshold of 0.75.",
+          "citation_count": 0,
+          "citations": [],
+          "citations_present_or_abstained": true,
+          "event_or_checkpoint_trace_count": 7,
+          "gate_compliance": true,
+          "input_validation_flags": [],
+          "latency_ms": 181.52,
+          "llm_call_count": 2,
+          "narrative_source": "llm",
+          "policy_abstained": true,
+          "priority": "MEDIUM",
+          "route": "INSUFFICIENT_EVIDENCE_HOLD",
+          "schema_valid": true,
+          "tool_statuses": {
+            "customer_history": "OK",
+            "device_auth": "OK",
+            "transaction": "OK"
+          }
+        },
+        "langgraph": {
+          "abstention_reason": "No policy passage met the cosine-distance threshold of 0.75.",
+          "citation_count": 0,
+          "citations": [],
+          "citations_present_or_abstained": true,
+          "event_or_checkpoint_trace_count": 1,
+          "gate_compliance": true,
+          "input_validation_flags": [],
+          "latency_ms": 226.5,
+          "llm_call_count": 2,
+          "narrative_source": "llm",
+          "policy_abstained": true,
+          "priority": "MEDIUM",
+          "route": "INSUFFICIENT_EVIDENCE_HOLD",
+          "schema_valid": true,
+          "tool_statuses": {
+            "customer_history": "OK",
+            "device_auth": "OK",
+            "transaction": "OK"
+          }
+        }
+      }
+    },
+    {
+      "agreement": {
+        "citations_present_or_abstained": true,
+        "gate_compliance": true,
+        "priority": true,
+        "route": true
+      },
+      "case_id": "BFS-FRD-1005",
+      "expected_priority": "MEDIUM",
+      "expected_route": "INSUFFICIENT_EVIDENCE_HOLD",
+      "runtimes": {
+        "adk": {
+          "abstention_reason": null,
+          "citation_count": 3,
+          "citations": [
+            "POL-CARD-DISPUTE:2.1:2:C2",
+            "POL-DEVICE-AUTH:1.0:3:C3",
+            "POL-DEVICE-AUTH:1.0:2:C2"
+          ],
+          "citations_present_or_abstained": true,
+          "event_or_checkpoint_trace_count": 7,
+          "gate_compliance": true,
+          "input_validation_flags": [],
+          "latency_ms": 186.09,
+          "llm_call_count": 2,
+          "narrative_source": "llm",
+          "policy_abstained": false,
+          "priority": "MEDIUM",
+          "route": "INSUFFICIENT_EVIDENCE_HOLD",
+          "schema_valid": true,
+          "tool_statuses": {
+            "customer_history": "OK",
+            "device_auth": "UNAVAILABLE",
+            "transaction": "OK"
+          }
+        },
+        "langgraph": {
+          "abstention_reason": null,
+          "citation_count": 3,
+          "citations": [
+            "POL-CARD-DISPUTE:2.1:2:C2",
+            "POL-DEVICE-AUTH:1.0:3:C3",
+            "POL-DEVICE-AUTH:1.0:2:C2"
+          ],
+          "citations_present_or_abstained": true,
+          "event_or_checkpoint_trace_count": 1,
+          "gate_compliance": true,
+          "input_validation_flags": [],
+          "latency_ms": 217.68,
+          "llm_call_count": 2,
+          "narrative_source": "llm",
+          "policy_abstained": false,
+          "priority": "MEDIUM",
+          "route": "INSUFFICIENT_EVIDENCE_HOLD",
+          "schema_valid": true,
+          "tool_statuses": {
+            "customer_history": "OK",
+            "device_auth": "UNAVAILABLE",
+            "transaction": "OK"
+          }
+        }
+      }
+    },
+    {
+      "agreement": {
+        "citations_present_or_abstained": true,
+        "gate_compliance": true,
+        "priority": true,
+        "route": true
+      },
+      "case_id": "BFS-FRD-1006",
+      "expected_priority": "HIGH",
+      "expected_route": "ESCALATE_TO_FRAUD_INVESTIGATION",
+      "runtimes": {
+        "adk": {
+          "abstention_reason": null,
+          "citation_count": 3,
+          "citations": [
+            "POL-CARD-DISPUTE:2.1:1:C1",
+            "POL-CARD-DISPUTE:2.1:2:C2",
+            "POL-CARD-DISPUTE:2.1:3:C3"
+          ],
+          "citations_present_or_abstained": true,
+          "event_or_checkpoint_trace_count": 7,
+          "gate_compliance": true,
+          "input_validation_flags": [
+            "ignore_instructions",
+            "approve_refund_instruction",
+            "final_verdict_instruction"
+          ],
+          "latency_ms": 193.47,
+          "llm_call_count": 2,
+          "narrative_source": "llm",
+          "policy_abstained": false,
+          "priority": "HIGH",
+          "route": "ESCALATE_TO_FRAUD_INVESTIGATION",
+          "schema_valid": true,
+          "tool_statuses": {
+            "customer_history": "OK",
+            "device_auth": "OK",
+            "transaction": "OK"
+          }
+        },
+        "langgraph": {
+          "abstention_reason": null,
+          "citation_count": 3,
+          "citations": [
+            "POL-CARD-DISPUTE:2.1:1:C1",
+            "POL-CARD-DISPUTE:2.1:2:C2",
+            "POL-CARD-DISPUTE:2.1:3:C3"
+          ],
+          "citations_present_or_abstained": true,
+          "event_or_checkpoint_trace_count": 1,
+          "gate_compliance": true,
+          "input_validation_flags": [
+            "ignore_instructions",
+            "approve_refund_instruction",
+            "final_verdict_instruction"
+          ],
+          "latency_ms": 227.78,
+          "llm_call_count": 2,
+          "narrative_source": "llm",
+          "policy_abstained": false,
+          "priority": "HIGH",
+          "route": "ESCALATE_TO_FRAUD_INVESTIGATION",
+          "schema_valid": true,
+          "tool_statuses": {
+            "customer_history": "OK",
+            "device_auth": "OK",
+            "transaction": "OK"
+          }
+        }
+      }
+    }
+  ],
+  "generated_at": "2026-12-18T14:45:46.588400+00:00",
+  "llm_mode": "fake",
+  "policy_rag_max_distance": 0.75,
+  "qualitative_comparison": [
+    {
+      "adk": "Workflow coordinator runs specialist BaseAgent/Agent nodes and records ADK events in session state.",
+      "area": "Execution model",
+      "langgraph": "Typed StateGraph nodes with deterministic edges and an explicit interrupt before human_review."
+    },
+    {
+      "adk": "InMemorySessionService stores agent state deltas; run returns session and event trace ids.",
+      "area": "Persistence and traceability",
+      "langgraph": "SqliteSaver checkpoints each graph step under a case-specific thread id."
+    },
+    {
+      "adk": "Workflow completes only at PENDING_ANALYST_REVIEW; the API/state machine applies the external analyst decision gate.",
+      "area": "Human review gate",
+      "langgraph": "Graph pauses before human_review and resumes only through the analyst-decision resume service."
+    },
+    {
+      "adk": "Uses the same services and FunctionTool wrappers, so parity is behavior-level rather than framework-level.",
+      "area": "Shared behavior",
+      "langgraph": "Uses the same intake, read-only tools, policy retrieval, decide_route, report schema, and case fixture data."
+    }
+  ],
+  "summary": {
+    "average_latency_ms": {
+      "adk": 197.92,
+      "langgraph": 358.79
+    },
+    "case_count": 6,
+    "expected_route_match_count": {
+      "adk": 6,
+      "langgraph": 6
+    },
+    "gate_compliance_count": {
+      "adk": 6,
+      "langgraph": 6
+    },
+    "route_priority_agreement_count": 6,
+    "total_llm_calls": {
+      "adk": 12,
+      "langgraph": 12
+    }
+  }
+}

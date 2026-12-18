@@ -52,7 +52,7 @@ def build_pipeline(tmp_path: Path) -> InvestigationPipeline:
     )
 
 
-def build_langgraph_runtime(tmp_path: Path):
+def build_runtime(tmp_path: Path, runtime: RuntimeName):
     settings = Settings(
         _env_file=None,
         llm_mode="fake",
@@ -62,7 +62,15 @@ def build_langgraph_runtime(tmp_path: Path):
     )
     database = Database(settings.app_db_path)
     database.initialize()
-    return InvestigationRuntimeFactory(settings, database).create(RuntimeName.LANGGRAPH)
+    return InvestigationRuntimeFactory(settings, database).create(runtime)
+
+
+def build_langgraph_runtime(tmp_path: Path):
+    return build_runtime(tmp_path, RuntimeName.LANGGRAPH)
+
+
+def build_adk_runtime(tmp_path: Path):
+    return build_runtime(tmp_path, RuntimeName.ADK)
 
 
 def make_investigation_result(

@@ -1,6 +1,7 @@
 from app.core.config import Settings
 from app.domain.enums import RuntimeName
 from app.domain.errors import RuntimeNotImplementedError
+from app.llm.adk_fake import FakeAdkLlm
 from app.llm.factory import get_llm_client
 from app.persistence.database import Database
 from app.rag.embeddings import (
@@ -9,6 +10,7 @@ from app.rag.embeddings import (
     SentenceTransformerEmbedder,
 )
 from app.rag.policy_store import PolicySearchService
+from app.runtime.adk_runtime import AdkRuntime
 from app.runtime.base import InvestigationRuntime
 from app.runtime.langgraph_runtime import LangGraphRuntime
 from app.services.evidence_service import EvidenceService
@@ -53,6 +55,19 @@ class InvestigationRuntimeFactory:
                 registry=registry,
                 fixture_dir=self.settings.fixture_path,
                 checkpoint_db_path=self.settings.langgraph_checkpoint_db_path,
+            )
+        if runtime is RuntimeName.ADK:
+            model = (
+                FakeAdkLlm(model="fake-adk")
+                if self.settings.llm_mode == "fake"
+                else self.settings.gemini_model
+            )
+            return AdkRuntime(
+                model=model,
+                evidence_service=evidence,
+                report_service=report,
+                evidence_tools=tools,
+                fixture_dir=self.settings.fixture_path,
             )
         raise RuntimeNotImplementedError(
             f"runtime {runtime.value} is implemented in a later phase"

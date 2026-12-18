@@ -78,7 +78,7 @@ class EvidenceService:
         history = self.registry.call(
             "get_customer_history", customer_id=case.customer_id
         )
-        return history, self._build_risk_history(case, transaction, device, history)
+        return history, self.build_risk_history(case, transaction, device, history)
 
     def collect(
         self, case: CaseCreateRequest | CaseRecord
@@ -97,7 +97,7 @@ class EvidenceService:
             risk_indicator_history=risk,
         )
 
-    def _build_risk_history(
+    def build_risk_history(
         self,
         case: CaseCreateRequest | CaseRecord,
         transaction: ToolResponse[TransactionDetails],

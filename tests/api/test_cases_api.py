@@ -99,13 +99,13 @@ def test_investigate_endpoint_requires_analyst_and_valid_runtime(api_client, cas
     )
 
 
-def test_adk_runtime_remains_explicitly_unimplemented_until_phase_5(
-    api_client, case_payload
-):
+def test_adk_runtime_uses_same_pending_review_interface(api_client, case_payload):
     assert create_case(api_client, case_payload).status_code == 201
     response = api_client.post(
         "/cases/BFS-FRD-1001/investigate?runtime=adk", headers=ANALYST
     )
-    assert response.status_code == 501
-    case = api_client.get("/cases/BFS-FRD-1001", headers=ANALYST).json()
-    assert case["status"] == "CASE_CREATED"
+    assert response.status_code == 200
+    body = response.json()
+    assert body["runtime"] == "adk"
+    assert body["status"] == "PENDING_ANALYST_REVIEW"
+    assert body["final_decision_by"] == "HUMAN_ANALYST_REQUIRED"

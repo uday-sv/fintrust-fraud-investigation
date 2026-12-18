@@ -80,6 +80,10 @@ class LangGraphRuntime:
         self.checkpointer = checkpointer
         self.graph = self._build_graph()
 
+    @property
+    def llm_call_count(self) -> int:
+        return int(getattr(self.report.llm, "call_count", 0))
+
     def run(
         self, case_input: CaseCreateRequest | CaseRecord
     ) -> InvestigationResult:

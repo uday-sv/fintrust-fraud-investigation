@@ -1,4 +1,3 @@
-from app.domain.enums import RuntimeName
 from app.domain.errors import CaseNotFoundError
 from app.persistence.database import Database
 from app.persistence.repositories import InvestigationResultRepository
@@ -20,8 +19,6 @@ class RuntimeResumeService:
         try:
             result = self.results.get_latest_result(record.case_id)
         except CaseNotFoundError:
-            return
-        if result.runtime is not RuntimeName.LANGGRAPH:
             return
         review = HumanReviewComplianceOutput(
             analyst_identity=record.analyst_identity,
