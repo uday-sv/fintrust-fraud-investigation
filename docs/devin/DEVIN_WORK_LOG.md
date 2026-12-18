@@ -151,3 +151,44 @@ Implementation commit: `cdae959 Build Phase 3 GenAI evidence layer`
 
 - Fixed citation de-duplication because Pydantic citation models are not hashable.
 - Strengthened the deterministic test embedder so unrelated text cannot collide with low-keyword policy chunks and bypass abstention.
+
+## Phase 4 — LangGraph runtime
+
+Branch: `main`
+Implementation commit: `1c44865 Build Phase 4 LangGraph runtime`
+
+### What changed
+
+- Added the shared `InvestigationRuntime` protocol.
+- Added `LangGraphRuntime` with typed `InvestigationState` and specialist nodes for intake, transaction/device evidence, risk/history, policy retrieval, deterministic routing, reporting, and human review.
+- Added SQLite checkpointing through `SqliteSaver` using the separate `LANGGRAPH_CHECKPOINT_DB_PATH` database.
+- Added an interrupt inside the `human_review` node; the graph remains pending until a valid `HumanReviewComplianceOutput` is supplied.
+- Added analyst-decision resume through `RuntimeResumeService`, invoked only as the post-commit callback of the analyst decision endpoint.
+- Added `InvestigationRuntimeFactory` using the shared tool registry, policy service, intake service, evidence service, and report service.
+- Wired `POST /cases/{case_id}/investigate` to persist results, transition `CASE_CREATED`/`INVESTIGATION_FAILED -> INVESTIGATING -> PENDING_ANALYST_REVIEW`, and append start/complete audit events.
+- Kept ADK explicitly `501 Not Implemented` until Phase 5 without changing case state.
+- Split evidence collection into transaction/device and risk/history stages to match agent responsibilities.
+- Added scenario tests for all six fixtures through LangGraph, checkpoint resume, API decision resume, failure retry, and runtime boundary scanning.
+
+### Commands and checks run
+
+- `python3 -m compileall -q app tests`
+- `.venv/bin/python -m pytest`
+- `.venv/bin/python -m pytest | tee docs/evidence/test_results/phase-4-pytest.txt`
+- `.venv/bin/python scripts/verify_repo_security.py`
+- `git diff --check`
+- Direct `SqliteSaver`/interrupt smoke test for pending and resumed states
+
+### Test results
+
+- `78 passed`
+- Coverage: `94%`
+- Evidence: `docs/evidence/test_results/phase-4-pytest.txt`
+- Security scan: passed
+
+### Issues found and fixed
+
+- Normalized runtime case input so both `CaseCreateRequest` and persisted `CaseRecord` payloads work in checkpointed state.
+- Persisted investigation results after the completion audit event so `audit_event_ids` survive later report reads.
+- Avoided eager `app.services` package imports that would have created a runtime/service circular dependency.
+- Fixed a whitespace error caught by `git diff --check`.
