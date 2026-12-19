@@ -52,6 +52,63 @@ def test_case_validation_and_duplicate_conflict(api_client, case_payload):
     assert create_case(api_client, case_payload).status_code == 409
 
 
+def test_customer_case_list_contains_only_own_cases(api_client, case_payload):
+    other_payload = dict(case_payload)
+    other_payload.update(
+        {
+            "case_id": "BFS-FRD-2002",
+            "customer_id": "CUST-9999",
+            "transaction_id": "TXN-20002",
+        }
+    )
+    assert create_case(api_client, case_payload, CUSTOMER).status_code == 201
+    assert create_case(api_client, other_payload, OTHER_CUSTOMER).status_code == 201
+
+    response = api_client.get("/cases", headers=CUSTOMER)
+    assert response.status_code == 200
+    body = response.json()
+    assert [item["case_id"] for item in body] == ["BFS-FRD-1001"]
+    assert body[0]["status"] == "CASE_CREATED"
+    assert body[0]["created_at"]
+    assert body[0]["review_priority"] is None
+    assert body[0]["recommended_route"] is None
+
+
+def test_staff_case_list_contains_all_cases(api_client, case_payload):
+    other_payload = dict(case_payload)
+    other_payload.update(
+        {
+            "case_id": "BFS-FRD-2002",
+            "customer_id": "CUST-9999",
+            "transaction_id": "TXN-20002",
+        }
+    )
+    assert create_case(api_client, case_payload, CUSTOMER).status_code == 201
+    assert create_case(api_client, other_payload, OTHER_CUSTOMER).status_code == 201
+    investigated = api_client.post(
+        "/cases/BFS-FRD-1001/investigate?runtime=langgraph", headers=ANALYST
+    )
+    assert investigated.status_code == 200
+
+    analyst_response = api_client.get("/cases", headers=ANALYST)
+    auditor_response = api_client.get("/cases", headers=AUDITOR)
+    assert analyst_response.status_code == 200
+    assert auditor_response.status_code == 200
+    assert {item["case_id"] for item in analyst_response.json()} == {
+        "BFS-FRD-1001",
+        "BFS-FRD-2002",
+    }
+    assert {item["case_id"] for item in auditor_response.json()} == {
+        "BFS-FRD-1001",
+        "BFS-FRD-2002",
+    }
+    investigated_item = next(
+        item for item in analyst_response.json() if item["case_id"] == "BFS-FRD-1001"
+    )
+    assert investigated_item["review_priority"] == "HIGH"
+    assert investigated_item["recommended_route"] == "ESCALATE_TO_FRAUD_INVESTIGATION"
+
+
 def test_missing_case_returns_404(api_client):
     response = api_client.get("/cases/BFS-FRD-9999", headers=ANALYST)
     assert response.status_code == 404

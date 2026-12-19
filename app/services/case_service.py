@@ -1,10 +1,10 @@
 from app.api.deps import Principal
-from app.domain.enums import CaseStatus
+from app.domain.enums import CaseStatus, Role
 from app.domain.errors import CaseNotFoundError
 from app.persistence.audit import AuditStore
 from app.persistence.database import Database
 from app.persistence.repositories import CaseRepository, InvestigationResultRepository
-from app.schemas.api import CaseCreateRequest, CaseRecord, ReviewQueueItem
+from app.schemas.api import CaseCreateRequest, CaseListItem, CaseRecord, ReviewQueueItem
 
 
 class CaseService:
@@ -31,6 +31,32 @@ class CaseService:
 
     def get_case(self, case_id: str) -> CaseRecord:
         return self.cases.get_case(case_id)
+
+    def list_cases(self, principal: Principal) -> list[CaseListItem]:
+        customer_id = (
+            principal.customer_id if principal.role is Role.CUSTOMER else None
+        )
+        items: list[CaseListItem] = []
+        for case in self.cases.list_cases(customer_id=customer_id):
+            try:
+                recommendation = self.results.get_latest_result(
+                    case.case_id
+                ).report_recommendation
+                priority = recommendation.evidence_backed_review_priority
+                route = recommendation.recommended_route
+            except CaseNotFoundError:
+                priority = None
+                route = None
+            items.append(
+                CaseListItem(
+                    case_id=case.case_id,
+                    status=case.status,
+                    created_at=case.created_at,
+                    review_priority=priority,
+                    recommended_route=route,
+                )
+            )
+        return items
 
     def list_review_queue(self) -> list[ReviewQueueItem]:
         queue: list[ReviewQueueItem] = []

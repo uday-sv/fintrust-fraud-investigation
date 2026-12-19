@@ -66,6 +66,9 @@ class FinTrustApiClient:
     def create_case(self, payload: dict[str, Any]) -> ApiResult:
         return self.request("POST", "/cases", json_body=payload)
 
+    def list_cases(self) -> ApiResult:
+        return self.request("GET", "/cases")
+
     def get_case(self, case_id: str) -> ApiResult:
         return self.request("GET", f"/cases/{case_id}")
 

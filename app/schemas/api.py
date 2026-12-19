@@ -66,6 +66,14 @@ class CaseDetailResponse(CaseSummaryResponse):
     transaction_associated_location: str
 
 
+class CaseListItem(BaseModel):
+    case_id: CaseId
+    status: CaseStatus
+    created_at: datetime
+    review_priority: Priority | None = None
+    recommended_route: RecommendedRoute | None = None
+
+
 class InvestigateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

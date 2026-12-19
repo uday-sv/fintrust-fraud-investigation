@@ -19,5 +19,5 @@ htmlcov/
 data/chroma/
 
 # Streamlit/local OS noise
-.streamlit/
+.streamlit/secrets.toml
 .DS_Store

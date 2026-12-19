@@ -36,7 +36,7 @@ Open `http://127.0.0.1:8501` and sign in with a local demo user:
 - Analyst: `analyst1` / `Analyst@123`
 - Auditor: `auditor1` / `Auditor@123`
 
-The login maps each user to the matching internal API key without showing it. Each role sees only its own page. Point out that the UI calls FastAPI and has no direct database or vector-store access.
+The login maps each user to the matching internal API key without showing it. Each role sees only its own page. The customer form auto-generates a valid `BFS-FRD-####` case ID, and the customer/analyst case lists use `GET /cases` so persisted cases remain visible after logout and login. Point out that the UI calls FastAPI and has no direct database or vector-store access.
 
 ## 3. Submit the synthetic reference case
 

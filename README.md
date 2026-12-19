@@ -71,6 +71,7 @@ The UI supplies the matching demo API key internally. For direct `curl` checks, 
 |---|---|
 | `GET /health` | unauthenticated health/metadata |
 | `POST /cases` | customer or analyst |
+| `GET /cases` | customer only sees their own cases; analyst/auditor see all |
 | `GET /cases/{case_id}` | analyst/auditor; customer only for their own case |
 | `POST /cases/{case_id}/investigate?runtime=langgraph\|adk` | analyst |
 | `GET /cases/{case_id}/report` | analyst, auditor |

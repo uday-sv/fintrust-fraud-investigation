@@ -50,7 +50,7 @@ def main() -> None:
         st.sidebar.caption(f"API connected · {health.body.get('llm_mode', 'unknown')} mode")
 
         if user.role == "customer":
-            _customer_page(client)
+            _customer_page(client, user)
         elif user.role == "analyst":
             _analyst_page(client)
         else:
@@ -59,8 +59,6 @@ def main() -> None:
 
 def _state_defaults() -> None:
     defaults: dict[str, Any] = {
-        "customer_cases": [],
-        "analyst_cases": {},
         "analysis_case": "",
         "analysis_result": None,
         "analysis_evidence": None,
@@ -76,9 +74,10 @@ def _styles() -> None:
         [data-testid="stAppViewContainer"] { background: #f7f9fb; }
         [data-testid="stHeader"] { background: transparent; }
         [data-testid="stSidebar"] { background: #eef2f6; }
-        .block-container { max-width: 1120px; padding-top: 2rem; padding-bottom: 4rem; }
+        .block-container { max-width: 1120px; padding-top: 1rem; padding-bottom: 3rem; }
         h1, h2, h3, [data-testid="stSidebar"] * { color: #17324d; }
-        .stButton > button, .stFormSubmitButton > button {
+        .stButton > button, .stFormSubmitButton > button,
+        [data-testid="stSidebar"] .stButton > button {
             background: #17577a;
             border: 1px solid #17577a;
             border-radius: 8px;
@@ -147,14 +146,13 @@ def _sidebar(user: DemoUser) -> str:
     )
 
 
-def _customer_page(client: FinTrustApiClient) -> None:
+def _customer_page(client: FinTrustApiClient, user: DemoUser) -> None:
     st.header("Customer")
     left, right = st.columns([1.15, 1], gap="large")
     with left:
         st.subheader("Raise a dispute")
         with st.form("raise_dispute"):
-            case_id = st.text_input("Case ID", placeholder="BFS-FRD-2001")
-            customer_id = st.text_input("Customer ID", value="CUST-1024")
+            st.text_input("Customer ID", value=user.username, disabled=True)
             transaction_id = st.text_input("Transaction ID", placeholder="TXN-20001")
             allegation = st.selectbox(
                 "What happened?", ["unauthorized", "duplicate", "suspicious"]
@@ -174,9 +172,10 @@ def _customer_page(client: FinTrustApiClient) -> None:
             submitted = st.form_submit_button("Submit dispute", width="stretch")
 
         if submitted:
+            case_id = _new_case_id()
             payload = {
                 "case_id": case_id,
-                "customer_id": customer_id,
+                "customer_id": user.username,
                 "transaction_id": transaction_id,
                 "allegation_type": allegation,
                 "complaint_text": complaint,
@@ -192,71 +191,70 @@ def _customer_page(client: FinTrustApiClient) -> None:
                 "transaction_associated_location": transaction_location,
             }
             result = client.create_case(payload)
-            if result.ok or result.status_code == 409:
-                _remember_customer_case(case_id)
-            _show_result(result, "Dispute submitted")
+            if result.ok:
+                st.success(f"Dispute submitted. Your case ID is {case_id}.")
+                with st.expander("Details"):
+                    st.json(result.body)
+            else:
+                _api_error(result)
 
     with right:
         st.subheader("My cases")
         _my_cases(client)
 
 
-def _remember_customer_case(case_id: str) -> None:
-    cases = st.session_state.customer_cases
-    if case_id and case_id not in cases:
-        cases.append(case_id)
+def _new_case_id() -> str:
+    return f"BFS-FRD-{str(int(datetime.now().timestamp()))[-4:]}"
 
 
 def _my_cases(client: FinTrustApiClient) -> None:
-    case_ids = st.session_state.customer_cases
-    if not case_ids:
-        st.info("No cases submitted in this browser session.")
+    result = client.list_cases()
+    if not result.ok:
+        _api_error(result)
         return
-    rows = []
-    for case_id in case_ids:
-        result = client.get_case(case_id)
-        if result.ok:
-            body = result.body
-            rows.append(
-                {
-                    "Case": body.get("case_id", case_id),
-                    "Status": _label(body.get("status", "UNKNOWN")),
-                    "Updated": _short_time(body.get("updated_at")),
-                }
-            )
-        else:
-            rows.append({"Case": case_id, "Status": "Unavailable", "Updated": ""})
+    if not result.body:
+        st.info("No cases yet.")
+        return
+    _case_list_table(result.body, "Cases submitted by this customer")
+
+
+def _case_list_table(cases: list[dict[str, Any]], alt: str) -> None:
     st.dataframe(
-        rows,
+        [
+            {
+                "Case": item.get("case_id"),
+                "Status": _label(item.get("status", "Unknown")),
+                "Created": _short_time(item.get("created_at")),
+                "Route": _label(item.get("recommended_route") or "—"),
+                "Priority": item.get("review_priority") or "—",
+            }
+            for item in cases
+        ],
         width="stretch",
         hide_index=True,
-        alt="Cases submitted by this customer with their current status",
+        alt=alt,
     )
 
 
 def _analyst_page(client: FinTrustApiClient) -> None:
     st.header("Analyst")
-    left, right = st.columns([1.1, 1], gap="large")
+    case_result = client.list_cases()
+    if not case_result.ok:
+        _api_error(case_result)
+        return
+    cases = case_result.body or []
+    if not cases:
+        st.info("No cases have been created yet.")
+        return
 
+    left, right = st.columns([1.1, 1], gap="large")
     with left:
         st.subheader("Case list")
-        if st.button("Refresh pending cases", width="stretch"):
-            _load_pending_cases(client)
-        with st.form("load_case"):
-            load_id = st.text_input("Load a case by ID", placeholder="BFS-FRD-1001")
-            loaded = st.form_submit_button("Load case", width="stretch")
-        if loaded:
-            result = client.get_case(load_id)
-            if result.ok:
-                st.session_state.analyst_cases[load_id] = result.body
-            _show_result(result, "Case loaded")
-        _case_table()
+        _case_list_table(cases, "All cases and their review status")
+        selected = st.selectbox(
+            "Selected case", [item["case_id"] for item in cases]
+        )
 
-    cases = list(st.session_state.analyst_cases)
-    if not cases:
-        st.info("Load pending cases or enter a case ID to begin.")
-        return
-    selected = st.selectbox("Selected case", cases)
     if st.session_state.analysis_case != selected:
         st.session_state.analysis_case = selected
         st.session_state.analysis_result = None
@@ -279,34 +277,6 @@ def _analyst_page(client: FinTrustApiClient) -> None:
     if result:
         _analysis_summary(result, st.session_state.analysis_evidence or result)
         _decision_form(client, selected, result)
-
-
-def _load_pending_cases(client: FinTrustApiClient) -> None:
-    result = client.review_queue()
-    if not result.ok:
-        _show_result(result, "Pending cases")
-        return
-    for item in result.body:
-        st.session_state.analyst_cases[item["case_id"]] = item
-    st.success(f"Loaded {len(result.body)} pending cases")
-
-
-def _case_table() -> None:
-    cases = list(st.session_state.analyst_cases.values())
-    if cases:
-        st.dataframe(
-            [
-                {
-                    "Case": item.get("case_id"),
-                    "Status": _label(item.get("status", "Unknown")),
-                    "Priority": item.get("review_priority", "—"),
-                }
-                for item in cases
-            ],
-            width="stretch",
-            hide_index=True,
-            alt="Loaded cases and their review status",
-        )
 
 
 def _analysis_summary(result: dict[str, Any], evidence: dict[str, Any]) -> None:

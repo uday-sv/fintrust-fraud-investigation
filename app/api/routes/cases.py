@@ -13,6 +13,7 @@ from app.persistence.repositories import InvestigationResultRepository
 from app.schemas.api import (
     CaseCreateRequest,
     CaseDetailResponse,
+    CaseListItem,
     CaseSummaryResponse,
 )
 from app.schemas.decision import AnalystDecisionRecord, AnalystDecisionRequest
@@ -39,6 +40,16 @@ def create_case(
     ensure_customer_access(principal, request.customer_id)
     case = CaseService(database).create_case(request, principal)
     return CaseDetailResponse.model_validate(case.model_dump())
+
+
+@router.get("/cases", response_model=list[CaseListItem])
+def list_cases(
+    principal: Principal = Depends(
+        require_roles(Role.CUSTOMER, Role.ANALYST, Role.AUDITOR)
+    ),
+    database: Database = Depends(get_database),
+) -> list[CaseListItem]:
+    return CaseService(database).list_cases(principal)
 
 
 @router.get("/cases/{case_id}")
