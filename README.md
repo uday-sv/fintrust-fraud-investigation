@@ -44,7 +44,7 @@ In another terminal:
 ./run.sh ui
 ```
 
-Open `http://127.0.0.1:8501`, enter a local demo API key from `API_KEYS_JSON`, and select a workspace.
+Open `http://127.0.0.1:8501` and sign in with a local demo user. The UI maps each demo login to the matching internal API key and never displays the key.
 
 PowerShell equivalents:
 
@@ -57,13 +57,13 @@ The UI defaults to `API_BASE_URL=http://127.0.0.1:8000`. It sends only `X-API-Ke
 
 ## Local demo credentials
 
-`API_KEYS_JSON` in `.env.example` contains local-only demo keys:
+Use these local-only UI demo users:
 
-- `demo-customer-key` → customer `CUST-1024`
-- `demo-analyst-key` → analyst
-- `demo-auditor-key` → auditor
+- Customer: `CUST-1024` / PIN `1234`
+- Analyst: `analyst1` / `Analyst@123`
+- Auditor: `auditor1` / `Auditor@123`
 
-Do not use these demo keys outside local development.
+The UI supplies the matching demo API key internally. For direct `curl` checks, `API_KEYS_JSON` in `.env.example` still defines `demo-customer-key`, `demo-analyst-key`, and `demo-auditor-key`. Do not use these credentials outside local development.
 
 ## API overview
 

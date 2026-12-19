@@ -3,156 +3,182 @@ from __future__ import annotations
 import json
 import os
 from datetime import date, datetime, time
-from pathlib import Path
 from typing import Any
 
 import streamlit as st
 
 from ui.api_client import ApiResult, FinTrustApiClient
+from ui.demo_auth import DemoUser, authenticate
 
-ROOT = Path(__file__).resolve().parents[1]
-ROUTES = [
-    "ESCALATE_TO_FRAUD_INVESTIGATION",
-    "REQUEST_CUSTOMER_VERIFICATION",
-    "STANDARD_DISPUTE_REVIEW",
-    "INSUFFICIENT_EVIDENCE_HOLD",
-]
+STATUS_COLORS = {
+    "PENDING_ANALYST_REVIEW": "orange",
+    "ESCALATE_TO_FRAUD_INVESTIGATION": "red",
+    "REQUEST_CUSTOMER_VERIFICATION": "blue",
+    "STANDARD_DISPUTE_REVIEW": "green",
+    "INSUFFICIENT_EVIDENCE_HOLD": "gray",
+    "HIGH": "red",
+    "MEDIUM": "orange",
+    "LOW": "green",
+    "CASE_CREATED": "blue",
+    "ANALYST_APPROVED": "green",
+    "ANALYST_REJECTED": "red",
+}
 
 
 def main() -> None:
     st.set_page_config(
-        page_title="FinTrust Fraud Investigation",
+        page_title="FinTrust dispute review",
         page_icon=":material/account_balance:",
         layout="wide",
         initial_sidebar_state="expanded",
     )
-    _inject_styles()
+    _styles()
+    _state_defaults()
+    _header()
 
-    with st.container(border=True):
-        st.title("FinTrust Fraud Investigation")
-        st.markdown(
-            "Human-governed dispute review for synthetic banking cases. "
-            "AI prepares evidence and recommendations; analysts make every consequential decision."
-        )
-
-    st.sidebar.markdown("### Connection")
-    base_url = st.sidebar.text_input(
-        "FastAPI base URL",
-        value=os.getenv("API_BASE_URL", "http://127.0.0.1:8000"),
-    )
-    api_key = st.sidebar.text_input("X-API-Key", type="password")
-    st.sidebar.caption("Use the local demo key for the workspace you select.")
-    st.sidebar.divider()
-    workspace = st.sidebar.radio(
-        "Workspace",
-        ["Customer", "Analyst", "Auditor", "Runtime comparison"],
-    )
-
-    if not api_key:
-        st.info("Enter an API key in the sidebar to begin.")
+    user = st.session_state.get("demo_user")
+    if user is None:
+        _login()
         return
 
-    with FinTrustApiClient(base_url, api_key) as client:
+    base_url = _sidebar(user)
+    with FinTrustApiClient(base_url, user.api_key) as client:
         health = client.health()
-        if health.ok:
-            st.sidebar.success(
-                f"Connected · {health.body.get('llm_mode', 'unknown')} mode"
-            )
+        if not health.ok:
+            _api_error(health, "The API is not running. Start it with ./run.sh api.")
+            return
+        st.sidebar.caption(f"API connected · {health.body.get('llm_mode', 'unknown')} mode")
+
+        if user.role == "customer":
+            _customer_page(client)
+        elif user.role == "analyst":
+            _analyst_page(client)
         else:
-            _show_result(health, "API health check")
-
-        st.markdown(f"## {workspace}")
-        if workspace == "Customer":
-            _customer_view(client)
-        elif workspace == "Analyst":
-            _analyst_view(client)
-        elif workspace == "Auditor":
-            _auditor_view(client)
-        else:
-            _comparison_view(client)
+            _auditor_page(client)
 
 
-def _inject_styles() -> None:
+def _state_defaults() -> None:
+    defaults: dict[str, Any] = {
+        "customer_cases": [],
+        "analyst_cases": {},
+        "analysis_case": "",
+        "analysis_result": None,
+        "analysis_evidence": None,
+    }
+    for key, value in defaults.items():
+        st.session_state.setdefault(key, value)
+
+
+def _styles() -> None:
     st.html(
         """
         <style>
-        [data-testid="stAppViewContainer"] {
-            background: #f6f8fa;
-        }
-        [data-testid="stHeader"] {
-            background: rgba(246, 248, 250, 0);
-        }
-        [data-testid="stSidebar"] {
-            background: #eef2f5;
-        }
-        [data-testid="stSidebar"] * {
-            color: #243b53;
-        }
-        .block-container {
-            max-width: 1180px;
-            padding-top: 2rem;
-            padding-bottom: 3rem;
-        }
-        h1, h2, h3 {
-            color: #16324f;
-        }
-        div[data-testid="stForm"], div[data-testid="stVerticalBlockBorderWrapper"] {
-            border-color: #d7dee5;
-        }
+        [data-testid="stAppViewContainer"] { background: #f7f9fb; }
+        [data-testid="stHeader"] { background: transparent; }
+        [data-testid="stSidebar"] { background: #eef2f6; }
+        .block-container { max-width: 1120px; padding-top: 2rem; padding-bottom: 4rem; }
+        h1, h2, h3, [data-testid="stSidebar"] * { color: #17324d; }
         .stButton > button, .stFormSubmitButton > button {
-            background: #245b78;
-            border: 1px solid #245b78;
+            background: #17577a;
+            border: 1px solid #17577a;
             border-radius: 8px;
             color: #ffffff;
         }
         .stButton > button:hover, .stFormSubmitButton > button:hover {
-            background: #1d4b64;
-            border-color: #1d4b64;
+            background: #104862;
+            border-color: #104862;
             color: #ffffff;
-        }
-        [data-testid="stDataFrame"], [data-testid="stJson"] {
-            border-radius: 8px;
         }
         </style>
         """
     )
 
 
-def _customer_view(client: FinTrustApiClient) -> None:
-    st.header("Customer case")
-    submit_col, status_col = st.columns(2)
-    with submit_col:
-        st.subheader("Submit a dispute")
-        with st.form("customer_case_form"):
+def _header() -> None:
+    with st.container(border=True):
+        st.title("FinTrust dispute review")
+        st.markdown(
+            "A simple, human-governed fraud investigation demo. "
+            "AI prepares the evidence; a person records every decision."
+        )
+
+
+def _login() -> None:
+    _, center, _ = st.columns([1, 1.5, 1])
+    with center:
+        with st.container(border=True):
+            st.subheader("Sign in")
+            account_type = st.segmented_control(
+                "Account type",
+                ["Customer", "Staff"],
+                default="Customer",
+            )
+            with st.form("demo_login"):
+                if account_type == "Customer":
+                    identifier = st.text_input("Customer ID", placeholder="CUST-1024")
+                    secret = st.text_input("PIN", type="password")
+                else:
+                    identifier = st.text_input("Username")
+                    secret = st.text_input("Password", type="password")
+                submitted = st.form_submit_button("Sign in", width="stretch")
+            st.caption(
+                "Demo credentials: CUST-1024 / 1234 · "
+                "analyst1 / Analyst@123 · auditor1 / Auditor@123"
+            )
+    if submitted:
+        user = authenticate(account_type, identifier, secret)
+        if user is None:
+            st.error("Invalid credentials")
+        else:
+            st.session_state.demo_user = user
+            st.rerun()
+
+
+def _sidebar(user: DemoUser) -> str:
+    st.sidebar.markdown("### Account")
+    st.sidebar.success(f"Logged in as {user.display_name} ({user.role})")
+    if st.sidebar.button("Logout", width="stretch"):
+        st.session_state.clear()
+        st.rerun()
+    st.sidebar.divider()
+    return st.sidebar.text_input(
+        "API URL",
+        value=os.getenv("API_BASE_URL", "http://127.0.0.1:8000"),
+    )
+
+
+def _customer_page(client: FinTrustApiClient) -> None:
+    st.header("Customer")
+    left, right = st.columns([1.15, 1], gap="large")
+    with left:
+        st.subheader("Raise a dispute")
+        with st.form("raise_dispute"):
             case_id = st.text_input("Case ID", placeholder="BFS-FRD-2001")
             customer_id = st.text_input("Customer ID", value="CUST-1024")
-            transaction_id = st.text_input(
-                "Transaction ID", placeholder="TXN-10001"
-            )
-            allegation_type = st.selectbox(
-                "Allegation type", ["unauthorized", "duplicate", "suspicious"]
+            transaction_id = st.text_input("Transaction ID", placeholder="TXN-20001")
+            allegation = st.selectbox(
+                "What happened?", ["unauthorized", "duplicate", "suspicious"]
             )
             amount = st.number_input("Amount", min_value=0.01, value=100.00)
             currency = st.text_input("Currency", value="INR", max_chars=3)
-            channel = st.text_input("Channel", value="online card")
+            channel = st.text_input("Payment channel", value="online_card")
             merchant = st.text_input("Merchant or beneficiary")
             transaction_date = st.date_input("Transaction date", value=date.today())
             transaction_time = st.time_input("Transaction time", value=time(12, 0))
             transaction_status = st.text_input("Transaction status", value="posted")
-            reported_location = st.text_input("Customer reported location")
-            transaction_location = st.text_input("Transaction associated location")
+            reported_location = st.text_input("Your location")
+            transaction_location = st.text_input("Transaction location")
             complaint = st.text_area(
-                "Complaint",
-                max_chars=4000,
-                help="Describe the disputed payment. This text is treated as untrusted input.",
+                "Tell us what happened", max_chars=4000, height=140
             )
-            submitted = st.form_submit_button("Create case")
+            submitted = st.form_submit_button("Submit dispute", width="stretch")
+
         if submitted:
             payload = {
                 "case_id": case_id,
                 "customer_id": customer_id,
                 "transaction_id": transaction_id,
-                "allegation_type": allegation_type,
+                "allegation_type": allegation,
                 "complaint_text": complaint,
                 "amount": f"{amount:.2f}",
                 "currency": currency.upper(),
@@ -165,223 +191,283 @@ def _customer_view(client: FinTrustApiClient) -> None:
                 "customer_reported_location": reported_location,
                 "transaction_associated_location": transaction_location,
             }
-            _show_result(client.create_case(payload), "Create case")
+            result = client.create_case(payload)
+            if result.ok or result.status_code == 409:
+                _remember_customer_case(case_id)
+            _show_result(result, "Dispute submitted")
 
-    with status_col:
-        st.subheader("Check case status")
-        with st.form("customer_status_form"):
-            status_case_id = st.text_input("Case ID", key="customer_status_case")
-            checked = st.form_submit_button("Get status")
-        if checked:
-            _show_result(client.get_case(status_case_id), "Case status")
-
-
-def _analyst_view(client: FinTrustApiClient) -> None:
-    st.header("Analyst workspace")
-    queue_col, run_col = st.columns(2)
-    with queue_col:
-        st.subheader("Review queue")
-        if st.button("Refresh review queue"):
-            result = client.review_queue()
-            _show_result(result, "Review queue")
-            if result.ok and isinstance(result.body, list):
-                st.dataframe(
-                    result.body,
-                    width="stretch",
-                    alt="Pending fraud investigation review queue",
-                )
-
-    with run_col:
-        st.subheader("Run investigation")
-        with st.form("investigation_form"):
-            case_id = st.text_input("Case ID", key="investigate_case")
-            runtime = st.selectbox("Runtime", ["langgraph", "adk"])
-            run = st.form_submit_button("Run investigation")
-        if run:
-            _show_result(client.investigate(case_id, runtime), "Investigation")
-
-    st.subheader("Case report and evidence")
-    report_case = st.text_input("Report/evidence case ID", key="report_case")
-    report_col, evidence_col = st.columns(2)
-    with report_col:
-        if st.button("Load report"):
-            _show_result(client.report(report_case), "Case report")
-    with evidence_col:
-        if st.button("Load evidence"):
-            _show_result(client.case_evidence(report_case), "Case evidence")
-
-    st.subheader("Record analyst decision")
-    with st.form("decision_form"):
-        decision_case = st.text_input("Decision case ID")
-        decision = st.selectbox("Decision", ["APPROVE", "REJECT"])
-        final_route = st.selectbox("Final route", ROUTES)
-        rationale = st.text_area(
-            "Rationale",
-            help="Required; minimum 20 characters. The analyst identity is derived only from the API key.",
-        )
-        decided = st.form_submit_button("Submit decision")
-    if decided:
-        _show_result(
-            client.decide(
-                decision_case,
-                {
-                    "decision": decision,
-                    "final_route": final_route,
-                    "rationale": rationale,
-                },
-            ),
-            "Analyst decision",
-        )
-
-
-def _auditor_view(client: FinTrustApiClient) -> None:
-    st.header("Auditor workspace")
-    audit_col, verify_col = st.columns(2)
-    with audit_col:
-        st.subheader("Case audit trail")
-        case_id = st.text_input("Audit case ID")
-        if st.button("Load audit trail"):
-            result = client.case_audit(case_id)
-            _show_result(result, "Case audit")
-            if result.ok and isinstance(result.body, list):
-                st.dataframe(
-                    result.body,
-                    width="stretch",
-                    alt="Append-only audit events for the selected case",
-                )
-    with verify_col:
-        st.subheader("Audit chain verification")
-        if st.button("Verify append-only audit chain"):
-            _show_result(client.verify_audit(), "Audit verification")
-
-
-def _comparison_view(client: FinTrustApiClient) -> None:
-    st.header("Runtime comparison")
-    st.caption(
-        "Compare normalized investigation results. For a fresh pair, provide two "
-        "unused case IDs; the same request payload is sent to each runtime."
-    )
-
-    st.subheader("Compare existing reports")
-    left, right = st.columns(2)
-    with left:
-        langgraph_case = st.text_input("LangGraph case ID", key="compare_lg")
     with right:
-        adk_case = st.text_input("ADK case ID", key="compare_adk")
-    if st.button("Compare reports"):
-        _compare_report_results(
-            client.report(langgraph_case), client.report(adk_case)
-        )
-
-    st.subheader("Run a fresh comparison pair")
-    fixture_options = _fixture_options()
-    fixture_id = st.selectbox("Fixture template", list(fixture_options))
-    fixture_payload = dict(fixture_options[fixture_id])
-    fixture_payload["case_id"] = "BFS-FRD-2001"
-    payload_text = st.text_area(
-        "Case payload JSON",
-        value=json.dumps(fixture_payload, indent=2),
-        height=300,
-    )
-    pair_left, pair_right = st.columns(2)
-    with pair_left:
-        fresh_langgraph = st.text_input(
-            "Fresh LangGraph case ID", key="fresh_lg", placeholder="BFS-FRD-2001"
-        )
-    with pair_right:
-        fresh_adk = st.text_input(
-            "Fresh ADK case ID", key="fresh_adk", placeholder="BFS-FRD-2002"
-        )
-    if st.button("Create and run comparison pair"):
-        try:
-            payload = json.loads(payload_text)
-        except json.JSONDecodeError as exc:
-            st.error(f"Payload is not valid JSON: {exc}")
-            return
-        langgraph = _create_and_investigate(
-            client, payload, fresh_langgraph, "langgraph"
-        )
-        adk = _create_and_investigate(client, payload, fresh_adk, "adk")
-        _compare_report_results(langgraph, adk)
+        st.subheader("My cases")
+        _my_cases(client)
 
 
-def _create_and_investigate(
-    client: FinTrustApiClient,
-    payload: dict[str, Any],
-    case_id: str,
-    runtime: str,
-) -> ApiResult:
-    created = client.create_case({**payload, "case_id": case_id})
-    if not created.ok:
-        return created
-    return client.investigate(case_id, runtime)
+def _remember_customer_case(case_id: str) -> None:
+    cases = st.session_state.customer_cases
+    if case_id and case_id not in cases:
+        cases.append(case_id)
 
 
-def _compare_report_results(langgraph: ApiResult, adk: ApiResult) -> None:
-    left, right = st.columns(2)
-    with left:
-        st.markdown("### LangGraph")
-        _show_result(langgraph, "LangGraph result")
-    with right:
-        st.markdown("### Google ADK")
-        _show_result(adk, "ADK result")
-    if not (langgraph.ok and adk.ok):
+def _my_cases(client: FinTrustApiClient) -> None:
+    case_ids = st.session_state.customer_cases
+    if not case_ids:
+        st.info("No cases submitted in this browser session.")
         return
-    metrics = {
-        "route": _route(langgraph.body) == _route(adk.body),
-        "priority": _priority(langgraph.body) == _priority(adk.body),
-        "pending_human_review": _gate(langgraph.body) and _gate(adk.body),
-        "citations_or_abstention": _citation_ok(langgraph.body)
-        and _citation_ok(adk.body),
-    }
-    st.subheader("Agreement")
+    rows = []
+    for case_id in case_ids:
+        result = client.get_case(case_id)
+        if result.ok:
+            body = result.body
+            rows.append(
+                {
+                    "Case": body.get("case_id", case_id),
+                    "Status": _label(body.get("status", "UNKNOWN")),
+                    "Updated": _short_time(body.get("updated_at")),
+                }
+            )
+        else:
+            rows.append({"Case": case_id, "Status": "Unavailable", "Updated": ""})
     st.dataframe(
-        [{"metric": key, "matches": value} for key, value in metrics.items()],
+        rows,
         width="stretch",
-        alt="Agreement metrics comparing LangGraph and Google ADK results",
+        hide_index=True,
+        alt="Cases submitted by this customer with their current status",
     )
 
 
-def _route(body: dict[str, Any]) -> Any:
-    return body.get("report_recommendation", {}).get("recommended_route")
+def _analyst_page(client: FinTrustApiClient) -> None:
+    st.header("Analyst")
+    left, right = st.columns([1.1, 1], gap="large")
+
+    with left:
+        st.subheader("Case list")
+        if st.button("Refresh pending cases", width="stretch"):
+            _load_pending_cases(client)
+        with st.form("load_case"):
+            load_id = st.text_input("Load a case by ID", placeholder="BFS-FRD-1001")
+            loaded = st.form_submit_button("Load case", width="stretch")
+        if loaded:
+            result = client.get_case(load_id)
+            if result.ok:
+                st.session_state.analyst_cases[load_id] = result.body
+            _show_result(result, "Case loaded")
+        _case_table()
+
+    cases = list(st.session_state.analyst_cases)
+    if not cases:
+        st.info("Load pending cases or enter a case ID to begin.")
+        return
+    selected = st.selectbox("Selected case", cases)
+    if st.session_state.analysis_case != selected:
+        st.session_state.analysis_case = selected
+        st.session_state.analysis_result = None
+        st.session_state.analysis_evidence = None
+
+    with right:
+        st.subheader("Investigate")
+        runtime = st.selectbox("Runtime", ["langgraph", "adk"], format_func=str.title)
+        if st.button("Run investigation", width="stretch"):
+            result = client.investigate(selected, runtime)
+            if result.ok:
+                st.session_state.analysis_result = result.body
+                evidence = client.case_evidence(selected)
+                st.session_state.analysis_evidence = (
+                    evidence.body if evidence.ok else result.body
+                )
+            _show_result(result, "Investigation finished")
+
+    result = st.session_state.analysis_result
+    if result:
+        _analysis_summary(result, st.session_state.analysis_evidence or result)
+        _decision_form(client, selected, result)
 
 
-def _priority(body: dict[str, Any]) -> Any:
-    return body.get("report_recommendation", {}).get(
-        "evidence_backed_review_priority"
+def _load_pending_cases(client: FinTrustApiClient) -> None:
+    result = client.review_queue()
+    if not result.ok:
+        _show_result(result, "Pending cases")
+        return
+    for item in result.body:
+        st.session_state.analyst_cases[item["case_id"]] = item
+    st.success(f"Loaded {len(result.body)} pending cases")
+
+
+def _case_table() -> None:
+    cases = list(st.session_state.analyst_cases.values())
+    if cases:
+        st.dataframe(
+            [
+                {
+                    "Case": item.get("case_id"),
+                    "Status": _label(item.get("status", "Unknown")),
+                    "Priority": item.get("review_priority", "—"),
+                }
+                for item in cases
+            ],
+            width="stretch",
+            hide_index=True,
+            alt="Loaded cases and their review status",
+        )
+
+
+def _analysis_summary(result: dict[str, Any], evidence: dict[str, Any]) -> None:
+    report = result.get("report_recommendation", {})
+    normalized = report.get("normalized_case_report", {})
+    route = report.get("recommended_route", "UNKNOWN")
+    priority = report.get("evidence_backed_review_priority", "UNKNOWN")
+
+    cards = st.columns(3)
+    with cards[0]:
+        _card("Status", "Pending review")
+    with cards[1]:
+        _card("Route", _label(route))
+    with cards[2]:
+        _card("Priority", priority)
+
+    st.subheader("Summary")
+    st.write(normalized.get("summary", "No summary returned."))
+    if normalized.get("narrative"):
+        st.caption(normalized["narrative"])
+
+    st.subheader("Evidence")
+    _evidence_table(evidence)
+    risk = result.get("risk_indicator_history", {})
+    st.caption(
+        "Indicators: "
+        + ", ".join(risk.get("observed_indicators") or ["none"])
+        + " · Missing: "
+        + ", ".join(risk.get("missing_evidence") or ["none"])
     )
 
-
-def _gate(body: dict[str, Any]) -> bool:
-    return (
-        body.get("status") == "PENDING_ANALYST_REVIEW"
-        and body.get("final_decision_by") == "HUMAN_ANALYST_REQUIRED"
-    )
-
-
-def _citation_ok(body: dict[str, Any]) -> bool:
-    policy = body.get("policy_retrieval", {})
-    return bool(policy.get("citations")) or bool(policy.get("abstained"))
-
-
-def _fixture_options() -> dict[str, dict[str, Any]]:
-    fixture_path = ROOT / "data/fixtures/cases.json"
-    try:
-        fixtures = json.loads(fixture_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return {"Manual JSON payload": {}}
-    return {
-        case_id: record["case"] for case_id, record in sorted(fixtures.items())
-    }
-
-
-def _show_result(result: ApiResult, title: str) -> None:
-    if result.ok:
-        st.success(f"{title}: HTTP {result.status_code}")
+    st.subheader("Policy citations")
+    citations = result.get("policy_retrieval", {}).get("citations", [])
+    if citations:
+        st.dataframe(citations, width="stretch", hide_index=True, alt="Policy citations")
     else:
-        st.error(f"{title}: HTTP {result.status_code}")
+        st.info(result.get("policy_retrieval", {}).get("abstention_reason", "No policy citations returned."))
+
+    with st.expander("Details"):
+        st.json({"investigation": result, "evidence": evidence})
+
+
+def _evidence_table(evidence: dict[str, Any]) -> None:
+    tx = evidence.get("transaction_device_evidence", {})
+    details = tx.get("transaction_details") or {}
+    device = tx.get("device_recognition") or {}
+    rows = [
+        {
+            "Item": "Transaction",
+            "Value": f"{details.get('amount', '—')} {details.get('currency', '')} · {details.get('merchant_or_beneficiary', '—')}",
+        },
+        {
+            "Item": "Device",
+            "Value": "Recognized" if device.get("recognized") else "Not recognized",
+        },
+        {
+            "Item": "Authentication",
+            "Value": _label(tx.get("authentication_evidence_status", "UNKNOWN")),
+        },
+    ]
+    st.dataframe(rows, width="stretch", hide_index=True, alt="Key transaction and device evidence")
+
+
+def _decision_form(
+    client: FinTrustApiClient, case_id: str, result: dict[str, Any]
+) -> None:
+    st.subheader("Record decision")
+    recommended = result.get("report_recommendation", {}).get(
+        "recommended_route", "INSUFFICIENT_EVIDENCE_HOLD"
+    )
+    with st.form("analyst_decision"):
+        decision = st.selectbox("Decision", ["APPROVE", "REJECT"])
+        reason = st.text_area("Reason", height=110)
+        submitted = st.form_submit_button("Submit decision", width="stretch")
+    if submitted:
+        final_route = (
+            recommended if decision == "APPROVE" else "INSUFFICIENT_EVIDENCE_HOLD"
+        )
+        response = client.decide(
+            case_id,
+            {"decision": decision, "rationale": reason, "final_route": final_route},
+        )
+        _show_result(response, "Decision saved")
+
+
+def _auditor_page(client: FinTrustApiClient) -> None:
+    st.header("Auditor")
+    st.subheader("Case audit log")
+    with st.form("audit_case"):
+        case_id = st.text_input("Case ID", placeholder="BFS-FRD-1001")
+        loaded = st.form_submit_button("Load audit log", width="stretch")
+    if loaded:
+        result = client.case_audit(case_id)
+        if result.ok and isinstance(result.body, list):
+            st.dataframe(
+                result.body,
+                width="stretch",
+                hide_index=True,
+                alt="Append-only audit events for the selected case",
+            )
+        _show_result(result, "Audit log")
+
+    st.subheader("Audit integrity")
+    if st.button("Verify audit chain", width="stretch"):
+        result = client.verify_audit()
+        if result.ok and result.body.get("chain_valid"):
+            st.success("Audit chain verification: PASS")
+        else:
+            st.error("Audit chain verification: FAIL")
+        with st.expander("Details"):
+            st.json(result.body)
+
+
+def _card(title: str, value: str) -> None:
+    with st.container(border=True):
+        st.caption(title)
+        _badge(value)
+
+
+def _badge(value: str) -> None:
+    color = STATUS_COLORS.get(value, "blue")
+    st.badge(_label(value), color=color)
+
+
+def _label(value: Any) -> str:
+    return str(value or "Unknown").replace("_", " ").title()
+
+
+def _short_time(value: Any) -> str:
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00")).strftime(
+            "%Y-%m-%d %H:%M"
+        )
+    except ValueError:
+        return str(value or "")
+
+
+def _show_result(result: ApiResult, success_title: str) -> None:
+    if result.ok:
+        st.success(success_title)
+    else:
+        _api_error(result)
     if result.body is not None:
-        st.json(result.body)
+        with st.expander("Details"):
+            st.json(result.body)
+
+
+def _api_error(result: ApiResult, fallback: str = "The request could not be completed.") -> None:
+    detail = ""
+    if isinstance(result.body, dict):
+        detail = str(result.body.get("detail", ""))
+    if result.status_code == 503 or "unavailable" in detail.lower():
+        st.error("The API is not running. Start it with ./run.sh api.")
+    elif result.status_code in {401, 403}:
+        st.error("This demo user does not have permission for that action.")
+    elif result.status_code == 404:
+        st.error("The requested case was not found.")
+    elif result.status_code == 409:
+        st.warning("That case already exists.")
+    else:
+        st.error(detail or fallback)
 
 
 if __name__ == "__main__":

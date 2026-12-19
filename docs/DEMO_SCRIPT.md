@@ -30,13 +30,13 @@ In a second terminal:
 ./run.sh ui
 ```
 
-Open `http://127.0.0.1:8501` and use a demo key from `.env.example`:
+Open `http://127.0.0.1:8501` and sign in with a local demo user:
 
-- customer workspace: `demo-customer-key`
-- analyst workspace: `demo-analyst-key`
-- auditor workspace: `demo-auditor-key`
+- Customer: `CUST-1024` / PIN `1234`
+- Analyst: `analyst1` / `Analyst@123`
+- Auditor: `auditor1` / `Auditor@123`
 
-The UI should show the customer, analyst, auditor, and runtime comparison tabs. Point out that the UI calls FastAPI and has no direct database or vector-store access.
+The login maps each user to the matching internal API key without showing it. Each role sees only its own page. Point out that the UI calls FastAPI and has no direct database or vector-store access.
 
 ## 3. Submit the synthetic reference case
 
