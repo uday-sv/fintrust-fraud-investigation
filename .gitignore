@@ -14,9 +14,15 @@ htmlcov/
 
 # Local databases and vector-store data
 *.db
+*.db-*
 *.sqlite
+*.sqlite-*
 *.sqlite3
+*.sqlite3-*
 data/chroma/
+
+# Local agent/tool metadata
+.agents/
 
 # Streamlit/local OS noise
 .streamlit/secrets.toml
