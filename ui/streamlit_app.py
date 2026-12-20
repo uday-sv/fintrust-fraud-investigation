@@ -254,6 +254,7 @@ def _analyst_page(client: FinTrustApiClient) -> None:
         selected = st.selectbox(
             "Selected case", [item["case_id"] for item in cases]
         )
+    selected_case = next(item for item in cases if item["case_id"] == selected)
 
     if st.session_state.analysis_case != selected:
         st.session_state.analysis_case = selected
@@ -262,21 +263,59 @@ def _analyst_page(client: FinTrustApiClient) -> None:
 
     with right:
         st.subheader("Investigate")
-        runtime = st.selectbox("Runtime", ["langgraph", "adk"], format_func=str.title)
-        if st.button("Run investigation", width="stretch"):
-            result = client.investigate(selected, runtime)
-            if result.ok:
-                st.session_state.analysis_result = result.body
-                evidence = client.case_evidence(selected)
-                st.session_state.analysis_evidence = (
-                    evidence.body if evidence.ok else result.body
-                )
-            _show_result(result, "Investigation finished")
+        if selected_case.get("status") == "CASE_CREATED":
+            runtime = st.selectbox(
+                "Runtime", ["langgraph", "adk"], format_func=str.title
+            )
+            if st.button("Run investigation", width="stretch"):
+                result = client.investigate(selected, runtime)
+                if result.ok:
+                    st.session_state.analysis_result = result.body
+                    evidence = client.case_evidence(selected)
+                    st.session_state.analysis_evidence = (
+                        evidence.body if evidence.ok else result.body
+                    )
+                    st.success("Investigation finished")
+                elif result.status_code == 504:
+                    st.warning(
+                        "Investigation is taking longer than expected. "
+                        "Refresh in a moment."
+                    )
+                elif result.status_code == 409:
+                    st.info("This case has already been investigated.")
+                    if st.button(
+                        "Load report", key=f"load_report_{selected}", width="stretch"
+                    ):
+                        _load_saved_analysis(client, selected)
+                else:
+                    _show_result(result, "Investigation finished")
+        else:
+            st.info("This case has already been investigated.")
+            if st.button(
+                "Load report", key=f"load_report_{selected}", width="stretch"
+            ):
+                _load_saved_analysis(client, selected)
 
     result = st.session_state.analysis_result
     if result:
         _analysis_summary(result, st.session_state.analysis_evidence or result)
         _decision_form(client, selected, result)
+
+
+def _load_saved_analysis(client: FinTrustApiClient, case_id: str) -> None:
+    report = client.report(case_id)
+    if not report.ok:
+        _show_result(report, "Saved report loaded")
+        return
+    evidence = client.case_evidence(case_id)
+    st.session_state.analysis_result = report.body
+    st.session_state.analysis_evidence = (
+        evidence.body if evidence.ok else report.body
+    )
+    if evidence.ok:
+        st.success("Saved report loaded")
+    else:
+        _api_error(evidence)
 
 
 def _analysis_summary(result: dict[str, Any], evidence: dict[str, Any]) -> None:

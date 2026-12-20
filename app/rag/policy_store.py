@@ -86,12 +86,31 @@ class PolicySearchService:
             metadata={"hnsw:space": "cosine"},
         )
         chunks = load_policy_chunks(self.policy_dir)
-        collection.upsert(
-            ids=[chunk.citation.citation_id for chunk in chunks],
-            documents=[chunk.text for chunk in chunks],
-            embeddings=self.embedder.embed_texts([chunk.text for chunk in chunks]),
-            metadatas=[_metadata_from_chunk(chunk) for chunk in chunks],
-        )
+        ids = [chunk.citation.citation_id for chunk in chunks]
+        documents = [chunk.text for chunk in chunks]
+        embeddings = self.embedder.embed_texts(documents)
+        metadatas = [_metadata_from_chunk(chunk) for chunk in chunks]
+        try:
+            collection.upsert(
+                ids=ids,
+                documents=documents,
+                embeddings=embeddings,
+                metadatas=metadatas,
+            )
+        except chromadb.errors.InvalidArgumentError as exc:
+            if "dimension" not in str(exc):
+                raise
+            client.delete_collection(name=self.collection_name)
+            collection = client.get_or_create_collection(
+                name=self.collection_name,
+                metadata={"hnsw:space": "cosine"},
+            )
+            collection.upsert(
+                ids=ids,
+                documents=documents,
+                embeddings=embeddings,
+                metadatas=metadatas,
+            )
         self._collection = collection
         return collection
 

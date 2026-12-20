@@ -49,3 +49,29 @@ def test_policy_rag_abstains_below_relevance_threshold(tmp_path):
     assert result.policy_passages == []
     assert result.citations == []
     assert "cosine-distance threshold" in result.abstention_reason
+
+
+def test_policy_rag_rebuilds_stale_embedding_dimension(tmp_path):
+    import chromadb
+
+    persist_dir = tmp_path / "chroma"
+    client = chromadb.PersistentClient(path=str(persist_dir))
+    stale = client.get_or_create_collection(
+        name="test-policies", metadata={"hnsw:space": "cosine"}
+    )
+    stale.upsert(
+        ids=["stale"], documents=["old index"], embeddings=[[1.0]]
+    )
+
+    service = PolicySearchService(
+        Path("data/policies"),
+        persist_dir,
+        embedder=KeywordEmbedder(),
+        max_distance=0.75,
+        collection_name="test-policies",
+    )
+    result = service.search("duplicate card payment charged twice")
+
+    assert result.abstained is False
+    assert result.policy_passages
+    assert {item.document for item in result.citations} >= {"POL-CARD-DISPUTE"}

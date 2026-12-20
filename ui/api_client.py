@@ -47,11 +47,15 @@ class FinTrustApiClient:
         *,
         json_body: dict[str, Any] | None = None,
         params: dict[str, Any] | None = None,
+        timeout: float | None = None,
     ) -> ApiResult:
         try:
+            kwargs = {} if timeout is None else {"timeout": timeout}
             response = self._client.request(
-                method, path, json=json_body, params=params
+                method, path, json=json_body, params=params, **kwargs
             )
+        except httpx.TimeoutException:
+            return ApiResult(504, {"detail": "Request timed out"})
         except httpx.HTTPError:
             return ApiResult(503, {"detail": "API is unavailable"})
         try:
@@ -77,6 +81,7 @@ class FinTrustApiClient:
             "POST",
             f"/cases/{case_id}/investigate",
             params={"runtime": runtime},
+            timeout=120.0,
         )
 
     def report(self, case_id: str) -> ApiResult:

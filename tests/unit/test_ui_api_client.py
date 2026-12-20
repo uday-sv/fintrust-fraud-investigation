@@ -31,12 +31,13 @@ def test_client_sends_api_key_and_case_payload():
     }
 
 
-def test_client_sends_runtime_query_parameter():
+def test_client_sends_runtime_query_parameter_and_long_timeout():
     seen = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen["path"] = request.url.path
         seen["runtime"] = request.url.params.get("runtime")
+        seen["timeout"] = request.extensions["timeout"]["read"]
         return httpx.Response(200, json={"status": "PENDING_ANALYST_REVIEW"})
 
     client = FinTrustApiClient(
@@ -49,6 +50,7 @@ def test_client_sends_runtime_query_parameter():
     assert seen == {
         "path": "/cases/BFS-FRD-1001/investigate",
         "runtime": "adk",
+        "timeout": 120.0,
     }
 
 
@@ -106,3 +108,35 @@ def test_client_returns_generic_unavailable_result():
     assert result.ok is False
     assert result.status_code == 503
     assert result.body == {"detail": "API is unavailable"}
+
+
+def test_non_investigate_requests_keep_default_timeout():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["timeout"] = request.extensions["timeout"]["read"]
+        return httpx.Response(200, json=[])
+
+    client = FinTrustApiClient(
+        "http://api.test", "demo-key", transport=httpx.MockTransport(handler)
+    )
+    result = client.list_cases()
+    client.close()
+
+    assert result.ok is True
+    assert seen["timeout"] == 15.0
+
+
+def test_investigate_timeout_returns_distinct_result():
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("slow", request=request)
+
+    client = FinTrustApiClient(
+        "http://api.test", "demo-key", transport=httpx.MockTransport(handler)
+    )
+    result = client.investigate("BFS-FRD-1001", "langgraph")
+    client.close()
+
+    assert result.ok is False
+    assert result.status_code == 504
+    assert result.body == {"detail": "Request timed out"}
